@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
-  const KEY = 'tabby-love-save-v2';
+  const KEY = 'tabby-love-save-v3';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
