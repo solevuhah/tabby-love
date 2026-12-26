@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#f8eaf1'); tg.setBackgroundColor('#fff7fa'); }
+  if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
   const KEY = 'tabby-love-save-v1';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
@@ -25,7 +25,7 @@
     {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'light'});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark'});
   function load() {
     try {
       const old = JSON.parse(localStorage.getItem(KEY));
@@ -38,7 +38,7 @@
       s.bedTier = Number(s.bedTier) || 0;
       s.incomeLevel = Number(s.incomeLevel) || 0;
       s.clickLevel = Number(s.clickLevel) || 0;
-      s.theme = s.theme === 'dark' ? 'dark' : 'light';
+      s.theme = 'dark';
       return s;
     } catch (e) { return fresh(); }
   }
@@ -94,10 +94,9 @@
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
   function applyTheme() {
-    document.body.classList.toggle('dark-theme', state.theme === 'dark');
-    const btn = $('themeToggle');
-    if (btn) { btn.textContent = state.theme === 'dark' ? '🩷' : '🖤'; btn.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить чёрно-розовую тему'); }
-    if (tg) { tg.setHeaderColor(state.theme === 'dark' ? '#17131a' : '#f8eaf1'); tg.setBackgroundColor(state.theme === 'dark' ? '#100e13' : '#fff7fa'); }
+    state.theme = 'dark';
+    document.body.classList.add('dark-theme');
+    if (tg) { tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
   }
   function render() {
     applyTheme();
@@ -134,16 +133,16 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+24); state.happy=clamp(state.happy+5); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+16); state.happy=clamp(state.happy+2); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
-      state.energy=clamp(state.energy-13); state.happy=clamp(state.happy+17); state.hunger=clamp(state.hunger-5); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      state.energy=clamp(state.energy-20); state.happy=clamp(state.happy+10); state.hunger=clamp(state.hunger-7); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
-      state.happy=clamp(state.happy+11); gainXP(5); img='love'; msg='Мррр… так приятно ♡';
+      state.happy=clamp(state.happy+6); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
-      state.clean=100; state.happy=clamp(state.happy+3); img='surprise'; msg='Теперь я чистенький!';
+      state.clean=clamp(state.clean+55); state.happy=clamp(state.happy+1); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
-      state.energy=clamp(state.energy+32); state.hunger=clamp(state.hunger-4); img='sleep'; msg='Сладких снов… zZ';
+      state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-6); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
       gainXP(2 + state.clickLevel); img='excited'; msg='Ты заработала +' + earned + ' монеток!';
@@ -152,6 +151,9 @@
   }
   document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => act(b.dataset.action)));
   $('petImage').addEventListener('click', () => act('click'));
+  $('petImage').addEventListener('contextmenu', e => e.preventDefault());
+  $('petImage').addEventListener('dragstart', e => e.preventDefault());
+  $('petImage').setAttribute('draggable','false');
   $('petImage').style.cursor='pointer';
   function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); }
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
@@ -223,7 +225,6 @@
     $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
   }
   $('renameBtn').onclick=rename;
-  $('themeToggle').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';save();applyTheme();};
   function daily() {
     const today=new Date().toDateString();
     if(state.careDay!==today){state.careDay=today;state.careDone=false;}
@@ -243,8 +244,8 @@
     save(); render();
   },1000);
   setInterval(()=>{
-    state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.18:0.35));
-    state.happy=clamp(state.happy-0.18); state.energy=clamp(state.energy-0.08); state.clean=clamp(state.clean-0.12);
+    state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.65:1.0));
+    state.happy=clamp(state.happy-0.55); state.energy=clamp(state.energy-0.45); state.clean=clamp(state.clean-0.6);
     save(); render();
   },60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
