@@ -13,7 +13,10 @@
     {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:1800,income:6,click:6},
     {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:4200,income:12,click:10},
     {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:9000,income:20,click:15},
-    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:38,click:24}
+    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:38,click:24},
+    {id:'bow',name:'Розовый бантик',emoji:'🎀',desc:'Старый аксессуар — теперь тоже даёт бонус',price:120,income:1.2,click:2},
+    {id:'crown',name:'Корона',emoji:'👑',desc:'Старый аксессуар — теперь тоже даёт бонус',price:200,income:2,click:4},
+    {id:'bed',name:'Облачная лежанка',emoji:'☁️',desc:'Старая лежанка — теперь тоже даёт бонус',price:160,income:1.5,click:1}
   ];
   const beds = [
     {name:'Облачная лежанка',emoji:'☁️',price:1200,level:10},
