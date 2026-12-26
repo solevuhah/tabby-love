@@ -130,6 +130,8 @@
     $('rebirthValue').textContent = state.rebirths;
     setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
     updateMood();
+    const limits = {feed:state.hunger>94,play:state.energy<18||state.happy>=95,pet:state.energy<1||state.happy>=98,wash:state.clean>97,sleep:state.energy>=95};
+    document.querySelectorAll('[data-action]').forEach(btn=>{const key=btn.dataset.action; if(key==='click')return; btn.disabled=!!limits[key]; btn.classList.toggle('care-disabled',!!limits[key]);});
   }
   function setStat(k,v) { $(k+'Val').textContent = Math.round(v)+'%'; $(k+'Bar').style.width = v+'%'; }
   function updateMood() {
@@ -152,23 +154,25 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); state.energy=clamp(state.energy-0.25); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); state.energy=clamp(state.energy-1); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
-      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-1.5); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      if (state.happy>=95) return toast('Котик уже наигрался и очень доволен ♡');
+      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-2); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
       if (state.energy < 1) return toast('Котик слишком устал, дай ему отдохнуть');
-      state.happy=clamp(state.happy+9); state.energy=clamp(state.energy-0.35); state.hunger=clamp(state.hunger-0.12); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
+      if (state.happy>=98) return toast('Котик уже получил достаточно ласки ♡');
+      state.happy=clamp(state.happy+9); state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
       if (state.clean>97) return toast('Котик уже чистенький ♡');
-      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); state.energy=clamp(state.energy-1.2); state.hunger=clamp(state.hunger-0.25); img='surprise'; msg='Теперь я чистенький!';
+      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
       if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
       state.energy=clamp(state.energy+38); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       if (state.energy < 2) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-0.45); state.hunger=clamp(state.hunger-0.20);
+      state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
@@ -257,9 +261,22 @@
       save(); render(); $('modal').classList.remove('open'); toast('Картинка котика изменена ♡');
     });
   }
+  function inviteCoop() {
+    const field=$('coopUsername');
+    const username=(field?.value||'').trim().replace(/^@/,'');
+    if(!/^[A-Za-z0-9_]{5,32}$/.test(username)) return toast('Введи корректный Telegram username');
+    const ownerId=tg?.initDataUnsafe?.user?.id;
+    if(!ownerId) return toast('Открой игру через Telegram, чтобы создать приглашение');
+    const payload='coop'+String(ownerId).slice(-20);
+    const link='https://t.me/KittyForAngelina_bot/tabbylove?startapp='+encodeURIComponent(payload);
+    const message='Привет, @'+username+'! Давай вместе заботиться о нашем котике в Tabby Love 🐾';
+    const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);
+    if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
+  }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Пригласи друга по Telegram username — отправим ему ссылку на игру.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
+    $('sendCoopInvite').onclick=inviteCoop;
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function rename() {
