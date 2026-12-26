@@ -252,7 +252,7 @@
       box.classList.add('opening'); box.parentElement.classList.add('revealing'); next.disabled = true;
       setTimeout(() => {
         $('introLead').textContent = 'Привет! Как назовём нового друга?';
-        form.classList.add('visible'); $('introName').focus();
+        form.classList.add('visible'); next.hidden = true; $('introName').focus();
       }, 1350);
     };
     form.onsubmit = e => {
