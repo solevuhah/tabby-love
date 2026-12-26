@@ -25,7 +25,7 @@
     {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'light'});
   function load() {
     try {
       const old = JSON.parse(localStorage.getItem(KEY));
@@ -38,6 +38,7 @@
       s.bedTier = Number(s.bedTier) || 0;
       s.incomeLevel = Number(s.incomeLevel) || 0;
       s.clickLevel = Number(s.clickLevel) || 0;
+      s.theme = s.theme === 'dark' ? 'dark' : 'light';
       return s;
     } catch (e) { return fresh(); }
   }
@@ -61,11 +62,13 @@
     return m;
   }
   function incomePerMinute() { return (0.6 + state.incomeLevel * 1.25 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier(); }
+  function incomePerSecond() { return incomePerMinute() / 60; }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
   function applyOffline() {
+    state.offlineEarned = 0;
     const mins = Math.max(0, Math.min(720, (Date.now() - (state.last || Date.now())) / 60000));
     if (mins > 0.1) {
-      const earned = round(incomePerMinute() * mins);
+      const earned = round(incomePerSecond() * mins * 60);
       state.coins += earned; state.totalEarned += earned;
       state.hunger = clamp(state.hunger - mins * (state.itemLevels.auto ? 0.055 : 0.12));
       state.happy = clamp(state.happy - mins * 0.07);
@@ -90,12 +93,19 @@
     if (line) bubble(line);
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
+  function applyTheme() {
+    document.body.classList.toggle('dark-theme', state.theme === 'dark');
+    const btn = $('themeToggle');
+    if (btn) { btn.textContent = state.theme === 'dark' ? '🩷' : '🖤'; btn.setAttribute('aria-label', state.theme === 'dark' ? 'Включить светлую тему' : 'Включить чёрно-розовую тему'); }
+    if (tg) { tg.setHeaderColor(state.theme === 'dark' ? '#17131a' : '#f8eaf1'); tg.setBackgroundColor(state.theme === 'dark' ? '#100e13' : '#fff7fa'); }
+  }
   function render() {
+    applyTheme();
     $('coins').textContent = round(state.coins).toLocaleString('ru-RU');
     $('petName').textContent = state.name;
     $('level').textContent = state.level;
     $('xpText').textContent = round(state.xp) + ' / ' + levelNeed(state.level) + ' опыта';
-    $('incomeValue').textContent = incomePerMinute().toFixed(1) + ' 🪙/мин';
+    $('incomeValue').textContent = incomePerSecond().toFixed(3) + ' 🪙/сек';
     $('clickValue').textContent = '+' + round(clickReward()) + ' 🪙';
     $('rebirthValue').textContent = state.rebirths;
     setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
@@ -152,7 +162,7 @@
       const lv=state.itemLevels[it.id]||0, cost=Math.floor(it.price*Math.pow(1.72,lv));
       html+='<div class="shop-item"><div class="emoji">'+it.emoji+'</div><b>'+it.name+'</b><small>'+it.desc+'</small><small class="upgrade-level">Уровень '+lv+' · +'+it.income.toFixed(1)+' дохода/мин за уровень</small><button data-upgrade="'+it.id+'">Улучшить · 🪙 '+cost+'</button></div>';
     });
-    html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +1,25/мин · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
+    html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +0,021/сек · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
     openModal(html);
     document.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgradeItem(b.dataset.upgrade));
     $('incomeUpgrade').onclick=upgradeIncome; $('clickUpgrade').onclick=upgradeClick;
@@ -213,6 +223,7 @@
     $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
   }
   $('renameBtn').onclick=rename;
+  $('themeToggle').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';save();applyTheme();};
   function daily() {
     const today=new Date().toDateString();
     if(state.careDay!==today){state.careDay=today;state.careDone=false;}
@@ -227,7 +238,11 @@
   }));
   $('rebirthQuick').onclick=bedShop;
   setInterval(()=>{
-    state.coins+=incomePerMinute(); state.totalEarned+=incomePerMinute();
+    const earned = incomePerSecond();
+    state.coins += earned; state.totalEarned += earned;
+    save(); render();
+  },1000);
+  setInterval(()=>{
     state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.18:0.35));
     state.happy=clamp(state.happy-0.18); state.energy=clamp(state.energy-0.08); state.clean=clamp(state.clean-0.12);
     save(); render();
