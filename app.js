@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
-  const KEY = 'tabby-love-save-v1';
+  const KEY = 'tabby-love-save-v2';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
@@ -25,7 +25,7 @@
     {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark'});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark',onboardingDone:false,needsAt:Date.now()});
   function load() {
     try {
       const old = JSON.parse(localStorage.getItem(KEY));
@@ -64,21 +64,26 @@
   function incomePerMinute() { return (0.6 + state.incomeLevel * 1.25 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier(); }
   function incomePerSecond() { return incomePerMinute() / 60; }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
+  const NEED_RATES = { hunger: 2.4, happy: 1.4, energy: 1.1, clean: 1.8 }; // points per minute
+  function decayNeeds(elapsedMs) {
+    const minutes = Math.max(0, elapsedMs) / 60000;
+    state.hunger = clamp(state.hunger - minutes * (state.itemLevels.auto ? 1.5 : NEED_RATES.hunger));
+    state.happy = clamp(state.happy - minutes * NEED_RATES.happy);
+    state.energy = clamp(state.energy - minutes * NEED_RATES.energy);
+    state.clean = clamp(state.clean - minutes * NEED_RATES.clean);
+  }
   function applyOffline() {
     state.offlineEarned = 0;
-    const elapsed = Math.max(0, Math.min(720 * 60000, Date.now() - (state.last || Date.now())));
-    const mins = elapsed / 60000;
-    const ticks = Math.floor(elapsed / 15000);
-    if (mins > 0.1) {
-      const earned = round(incomePerSecond() * mins * 60);
+    const now = Date.now();
+    const elapsed = Math.max(0, Math.min(720 * 60000, now - (state.last || now)));
+    if (elapsed > 1000) {
+      const earned = round(incomePerSecond() * elapsed / 1000);
       state.coins += earned; state.totalEarned += earned;
-      state.hunger = clamp(state.hunger - ticks * (state.itemLevels.auto ? 0.65 : 1.0));
-      state.happy = clamp(state.happy - ticks * 0.55);
-      state.energy = clamp(state.energy - ticks * 0.45);
-      state.clean = clamp(state.clean - ticks * 0.6);
+      decayNeeds(elapsed);
       state.offlineEarned = earned;
-      state.offlineMinutes = round(mins);
+      state.offlineMinutes = round(elapsed / 60000);
     }
+    state.needsAt = now;
     state.visits = (state.visits || 0) + 1;
     save();
     if (state.offlineEarned > 0) setTimeout(() => toast('Пока тебя не было, котик заработал +' + state.offlineEarned + ' 🪙'), 500);
@@ -134,16 +139,16 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+16); state.happy=clamp(state.happy+2); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
-      state.energy=clamp(state.energy-20); state.happy=clamp(state.happy+10); state.hunger=clamp(state.hunger-7); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
-      state.happy=clamp(state.happy+6); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
+      state.happy=clamp(state.happy+9); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
-      state.clean=clamp(state.clean+55); state.happy=clamp(state.happy+1); img='surprise'; msg='Теперь я чистенький!';
+      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
-      state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-6); img='sleep'; msg='Сладких снов… zZ';
+      state.energy=clamp(state.energy+38); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
       gainXP(2 + state.clickLevel); img='excited'; msg='Ты заработала +' + earned + ' монеток!';
@@ -236,6 +241,31 @@
     openModal('<h3>Как назовём котика? ✨</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><button class="primary-btn" id="saveName">Сохранить имя</button>');
     $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
   }
+  function startIntro() {
+    if (state.onboardingDone) return;
+    const layer = $('intro');
+    if (!layer) return;
+    layer.classList.add('open');
+    const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
+    next.onclick = () => {
+      if (box.classList.contains('opening')) return;
+      box.classList.add('opening'); next.disabled = true;
+      setTimeout(() => {
+        $('introLead').textContent = 'Привет! Как назовём нового друга?';
+        form.classList.add('visible'); $('introName').focus();
+      }, 1350);
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const value = $('introName').value.trim().slice(0,18);
+      if (!value) { $('introName').focus(); return; }
+      state.name = value; state.onboardingDone = true;
+      state.hunger = 100; state.happy = 100; state.energy = 100; state.clean = 100;
+      state.last = Date.now(); state.needsAt = Date.now();
+      save(); render(); layer.classList.remove('open');
+      toast('Теперь '+value+' — твой маленький друг ♡');
+    };
+  }
   $('renameBtn').onclick=rename;
   function daily() {
     const today=new Date().toDateString();
@@ -253,12 +283,18 @@
     state.coins += earned; state.totalEarned += earned;
     save(); render();
   },1000);
+  state.needsAt = state.needsAt || Date.now();
   setInterval(()=>{
-    state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.65:1.0));
-    state.happy=clamp(state.happy-0.55); state.energy=clamp(state.energy-0.45); state.clean=clamp(state.clean-0.6);
+    const now = Date.now();
+    const elapsed = Math.max(0, now - state.needsAt);
+    state.needsAt = now;
+    decayNeeds(elapsed);
+    const earned = incomePerSecond();
+    state.coins += earned; state.totalEarned += earned;
     save(); render();
-  },15000);
+  },1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
   window.addEventListener('pagehide',save);
   render();
+  startIntro();
 })();
