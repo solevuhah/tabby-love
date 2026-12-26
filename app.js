@@ -44,12 +44,12 @@
     catch (e) { return fresh(); }
   }
   let state = load();
-  let cloudReady = false, cloudTimer = null, lastCloudWrite = 0;
+  let cloudReady = false, cloudTimer = null, lastCloudWrite = 0, gameReady = false, cloudErrorShown = false;
   function queueCloudSave() {
     const cloud = tg && tg.CloudStorage;
     if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
     const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
-    cloudTimer = setTimeout(() => { cloudTimer = null; lastCloudWrite = Date.now(); cloud.setItem(KEY, JSON.stringify(state), () => {}); }, wait);
+    cloudTimer = setTimeout(() => { cloudTimer = null; lastCloudWrite = Date.now(); try { cloud.setItem(KEY, JSON.stringify(state), err => { if (err) toast('Telegram не смог сохранить прогресс в облако. Проверь подключение.'); }); } catch (e) { toast('Ошибка записи в облако Telegram.'); } }, wait);
   }
   function save() {
     state.last = Date.now();
@@ -96,7 +96,6 @@
     save();
     if (state.offlineEarned > 0) setTimeout(() => toast('Пока тебя не было, котик заработал +' + state.offlineEarned + ' 🪙'), 500);
   }
-  applyOffline();
   function toast(t) {
     const el = $('toast'); if (!el) return;
     el.textContent = t; el.classList.add('show');
@@ -365,31 +364,61 @@
   }
   function startCloudSync() {
     const cloud = tg && tg.CloudStorage;
-    const finish = () => { cloudReady = true; updateLoginStreak(); render(); startIntro(); save(); };
-    if (!cloud || !cloud.getItem) { finish(); return; }
-    cloud.getItem(KEY, (err, value) => {
-      if (!err && value) {
-        try {
-          const remote = JSON.parse(value);
-          if (remote && typeof remote === 'object' && Number.isFinite(Number(remote.level))) {
+    const finishLocalOnly = message => {
+      // Never upload local state when the cloud read failed: it could overwrite a valid remote save.
+      cloudReady = false;
+      gameReady = true;
+      applyOffline();
+      updateLoginStreak();
+      render();
+      startIntro();
+      if (message && !cloudErrorShown) { cloudErrorShown = true; toast(message); }
+    };
+    if (!cloud || typeof cloud.getItem !== 'function' || typeof cloud.setItem !== 'function') {
+      finishLocalOnly('Telegram CloudStorage недоступен. Прогресс сохранится только на этом устройстве.');
+      return;
+    }
+    try {
+      cloud.getItem(KEY, (err, value) => {
+        if (err) {
+          finishLocalOnly('Не удалось прочитать облачное сохранение Telegram. Не закрывай игру: синхронизация не подтверждена.');
+          return;
+        }
+        if (value) {
+          try {
+            const remote = JSON.parse(value);
+            if (!remote || typeof remote !== 'object' || !Number.isFinite(Number(remote.level))) {
+              finishLocalOnly('Облачное сохранение повреждено. Не перезаписываю его автоматически.');
+              return;
+            }
             state = normalizeState(remote);
-            applyOffline();
+          } catch (e) {
+            finishLocalOnly('Не удалось разобрать облачное сохранение. Оно не будет перезаписано.');
+            return;
           }
-        } catch (e) { /* local save remains as fallback */ }
-      } else {
-        // First launch in this Telegram account: upload the local/new game state.
+        }
+        // Empty value means a confirmed first launch for this Telegram account.
         cloudReady = true;
-      }
-      finish();
-    });
+        gameReady = true;
+        applyOffline();
+        updateLoginStreak();
+        render();
+        startIntro();
+        save();
+      });
+    } catch (e) {
+      finishLocalOnly('Ошибка доступа к Telegram CloudStorage. Облачная синхронизация не подтверждена.');
+    }
   }
   setInterval(()=>{
+    if (!gameReady) return;
     const earned = incomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
     save(); render();
   },1000);
   state.needsAt = state.needsAt || Date.now();
   setInterval(()=>{
+    if (!gameReady) return;
     const now = Date.now();
     const elapsed = Math.max(0, now - state.needsAt);
     state.needsAt = now;
