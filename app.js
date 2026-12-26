@@ -53,7 +53,7 @@
   function save() {
     state.last = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { toast('Не удалось сохранить игру. Скачай резервную копию в профиле.'); }
+    catch (e) { toast('Не удалось сохранить игру на этом устройстве.'); }
     queueCloudSave();
   }
   const clamp = v => Math.max(0, Math.min(100, v));
@@ -153,18 +153,23 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); state.energy=clamp(state.energy-0.25); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
-      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-1.5); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
-      state.happy=clamp(state.happy+9); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
+      if (state.energy < 1) return toast('Котик слишком устал, дай ему отдохнуть');
+      state.happy=clamp(state.happy+9); state.energy=clamp(state.energy-0.35); state.hunger=clamp(state.hunger-0.12); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
-      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); img='surprise'; msg='Теперь я чистенький!';
+      if (state.clean>97) return toast('Котик уже чистенький ♡');
+      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); state.energy=clamp(state.energy-1.2); state.hunger=clamp(state.hunger-0.25); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
+      if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
       state.energy=clamp(state.energy+38); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
+      if (state.energy < 2) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
+      state.energy=clamp(state.energy-0.18); state.hunger=clamp(state.hunger-0.10);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
@@ -254,11 +259,8 @@
     });
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="importSave">Загрузить резервную копию</button><input type="file" id="importFile" accept="application/json" hidden>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button>');
     $('chooseCatSkin').onclick=chooseCatSkin;
-    $('exportSave').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tabby-love-save.json';a.click();URL.revokeObjectURL(a.href);};
-    $('importSave').onclick=()=>$('importFile').click();
-    $('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||typeof data!=='object'||!('level'in data)||!('coins'in data))throw new Error('bad save');state=Object.assign(fresh(),data);state.itemLevels=state.itemLevels||{};save();render();profile();toast('Сохранение загружено!');}catch(err){toast('Не удалось прочитать файл сохранения');}};reader.readAsText(file);};
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function rename() {
@@ -317,6 +319,7 @@
   function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function updateLoginStreak() {
     const key = dateKey(new Date());
+    let increased = false;
     if (state.streakDate !== key) {
       if (state.streakDate) {
         const previous = new Date(state.streakDate+'T00:00:00'), current = new Date(key+'T00:00:00');
@@ -324,7 +327,16 @@
         state.loginStreak = gap === 1 ? state.loginStreak + 1 : 1;
       } else state.loginStreak = 1;
       state.streakDate = key; state.streakBest = Math.max(state.streakBest || 0, state.loginStreak);
+      increased = true;
       save();
+    }
+    if (increased) {
+      const overlay = $('streakOverlay');
+      if (overlay) {
+        $('streakPopupValue').textContent = state.loginStreak;
+        overlay.classList.add('show');
+        $('streakPopupClose').onclick = () => overlay.classList.remove('show');
+      }
     }
   }
   function startCloudSync() {
@@ -336,9 +348,13 @@
         try {
           const remote = JSON.parse(value);
           if (remote && typeof remote === 'object' && Number.isFinite(Number(remote.level))) {
-            state = normalizeState(remote); applyOffline();
+            state = normalizeState(remote);
+            applyOffline();
           }
-        } catch (e) { /* keep local save */ }
+        } catch (e) { /* local save remains as fallback */ }
+      } else {
+        // First launch in this Telegram account: upload the local/new game state.
+        cloudReady = true;
       }
       finish();
     });
