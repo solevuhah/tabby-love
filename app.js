@@ -328,9 +328,15 @@
     state.careDone=true;state.coins+=Math.floor(35+state.rebirths*15);state.happy=clamp(state.happy+10);gainXP(15);save();render();toast('Ежедневная забота: бонус получен 🪙');
   }
   document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
-    document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.tab));
-    if(b.dataset.tab==='shop')shop(); if(b.dataset.tab==='room')room(); if(b.dataset.tab==='profile')profile();
-    if(b.dataset.tab==='rebirth')bedShop();
+    const tab=b.dataset.tab;
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));
+    // Always dismiss the previous full-screen panel before opening another section.
+    $('modal').classList.remove('open');
+    if(tab==='home') return;
+    if(tab==='shop') shop();
+    else if(tab==='room') room();
+    else if(tab==='profile') profile();
+    else if(tab==='rebirth') bedShop();
   }));
   function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function updateLoginStreak() {
