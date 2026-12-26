@@ -201,7 +201,7 @@
     let html='<h3>Магазин улучшений 🛍️</h3><p class="modal-sub">Покупай предметы и улучшай их снова и снова. Все уровни предметов сохраняются после перерождения!</p><div class="shop-grid">';
     items.forEach(it=>{
       const lv=state.itemLevels[it.id]||0, cost=Math.floor(it.price*Math.pow(1.72,lv));
-      html+='<div class="shop-item"><div class="emoji">'+it.emoji+'</div><b>'+it.name+'</b><small>'+it.desc+'</small><small class="upgrade-level">Уровень '+lv+' · +'+(it.income/60).toFixed(3)+' дохода/сек за уровень</small><button data-upgrade="'+it.id+'">Улучшить · 🪙 '+cost+'</button></div>';
+      html+='<div class="shop-item"><div class="emoji">'+it.emoji+'</div><b>'+it.name+'</b><small>'+it.desc+'</small><small class="upgrade-level">Уровень '+lv+' · +'+it.income+' 🪙/сек за уровень</small><button data-upgrade="'+it.id+'">Улучшить · 🪙 '+cost+'</button></div>';
     });
     html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +2 🪙/сек · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
     openModal(html);
