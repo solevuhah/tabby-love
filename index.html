@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#f8eaf1"><meta name="description" content="Tabby Love — маленькая игра про серого полосатого котика">
+  <meta name="theme-color" content="#f8eaf1"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика">
   <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -12,7 +12,9 @@
   <main>
     <section class="room-card">
       <div class="room-head"><div><span class="tiny-label">ДОМАШНИЙ ПИТОМЕЦ</span><h2 id="petName">Пончик</h2><div class="level-line">Уровень <b id="level">1</b> <span class="dot">·</span> <span id="xpText">0 / 100 опыта</span></div></div><button class="icon-btn" id="renameBtn" aria-label="Переименовать котика">✎</button></div>
-      <div class="scene" id="scene"><div class="sun-glow"></div><div class="window"><span>☁</span><span>☁</span></div><div class="plant">🌿</div><div class="floor"></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
+      <div class="economy-strip"><div><small>Пассивный доход</small><b id="incomeValue">0.6 🪙/мин</b></div><div><small>За клик по котику</small><b id="clickValue">+1 🪙</b></div><div><small>Перерождения</small><b id="rebirthValue">0</b></div></div>
+      <div class="scene" id="scene"><div class="sun-glow"></div><div class="window"><span>☁</span><span>☁</span></div><div class="plant">🌿</div><div class="floor"></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик" title="Нажми на котика, чтобы заработать монетки"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
+      <p class="tap-hint">👆 Нажимай на котика — получай монетки и опыт!</p>
       <div class="status-grid" id="statusGrid">
         <div class="status"><div class="status-top"><span>🍗 Сытость</span><b id="hungerVal">85%</b></div><div class="bar"><i id="hungerBar"></i></div></div>
         <div class="status"><div class="status-top"><span>💗 Настроение</span><b id="happyVal">90%</b></div><div class="bar pink"><i id="happyBar"></i></div></div>
@@ -21,9 +23,10 @@
       </div>
       <div class="actions"><button data-action="feed"><span>🍓</span>Покормить</button><button data-action="play"><span>🧶</span>Играть</button><button data-action="pet"><span>🩷</span>Погладить</button><button data-action="wash"><span>🫧</span>Помыть</button><button data-action="sleep"><span>💤</span>Сон</button></div>
     </section>
-    <section class="quick-row"><button class="quick-card" data-tab="shop"><span class="quick-icon">🛍️</span><span><b>Магазин</b><small>Вкусняшки и игрушки</small></span><em>›</em></button><button class="quick-card" data-tab="room"><span class="quick-icon">🏡</span><span><b>Комната</b><small>Уют для котика</small></span><em>›</em></button></section>
+    <section class="quick-row"><button class="quick-card" data-tab="shop"><span class="quick-icon">🛍️</span><span><b>Улучшения</b><small>Предметы и прокачка</small></span><em>›</em></button><button class="quick-card" data-tab="room"><span class="quick-icon">🏡</span><span><b>Коллекция</b><small>Твои предметы</small></span><em>›</em></button></section>
+    <section class="rebirth-card"><div><span class="tiny-label">НОВЫЙ ЭТАП</span><b>Перерождение ✨</b><small>Сохрани предметы и усили котика навсегда</small></div><button id="rebirthQuick">Подробнее</button></section>
     <section class="daily-card"><div class="daily-icon">🎀</div><div><b>Маленькая забота</b><p id="dailyText">Погладь котика — ему будет приятно!</p></div><button id="dailyBtn">Забота</button></section>
-    <nav class="bottom-nav"><button class="nav-item active" data-tab="home"><span>🏠</span>Домой</button><button class="nav-item" data-tab="shop"><span>🛍️</span>Магазин</button><button class="nav-item" data-tab="room"><span>🪴</span>Комната</button><button class="nav-item" data-tab="profile"><span>🐾</span>Профиль</button></nav>
+    <nav class="bottom-nav"><button class="nav-item active" data-tab="home"><span>🏠</span>Домой</button><button class="nav-item" data-tab="shop"><span>🛍️</span>Улучшения</button><button class="nav-item" data-tab="room"><span>🪴</span>Коллекция</button><button class="nav-item" data-tab="profile"><span>🐾</span>Профиль</button></nav>
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>

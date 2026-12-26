@@ -1,48 +1,235 @@
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const tg = window.Telegram?.WebApp;
-  tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#f8eaf1'); tg?.setBackgroundColor?.('#fff7fa');
-  const KEY='tabby-love-save-v1';
-  const cat=(n)=>`assets/cats/tabby_gray_cat_nyasticks/png/file_${n}.png`;
-  const images={normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
-  const catalog=[
-    {id:'fish',name:'Рыбка',desc:'Вкусный перекус для котика',emoji:'🐟',price:15,type:'food',effect:{hunger:18,happy:3}},
-    {id:'milk',name:'Молочко',desc:'Немного вкусного молочка',emoji:'🥛',price:20,type:'food',effect:{hunger:12,happy:7}},
-    {id:'cake',name:'Пирожное',desc:'Сладкий сюрприз',emoji:'🧁',price:35,type:'food',effect:{hunger:8,happy:15}},
-    {id:'ball',name:'Клубочек',desc:'Игрушка для весёлых игр',emoji:'🧶',price:45,type:'toy'},
-    {id:'mouse',name:'Мышка',desc:'Любимая игрушечная мышка',emoji:'🐭',price:60,type:'toy'},
-    {id:'bow',name:'Розовый бантик',desc:'Милый аксессуар',emoji:'🎀',price:90,type:'accessory'},
-    {id:'crown',name:'Корона',desc:'Для самого важного котика',emoji:'👑',price:140,type:'accessory'},
-    {id:'bed',name:'Облачная лежанка',desc:'Уютное место для сна',emoji:'☁️',price:110,type:'decor'}
+  const $ = id => document.getElementById(id);
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#f8eaf1'); tg.setBackgroundColor('#fff7fa'); }
+  const KEY = 'tabby-love-save-v1';
+  const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
+  const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
+  const items = [
+    {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:80,income:0.35,click:1},
+    {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:180,income:0.8,click:2},
+    {id:'scratch',name:'Когтеточка',emoji:'🪵',desc:'Котик тренируется и зарабатывает',price:420,income:1.8,click:3},
+    {id:'fountain',name:'Фонтанчик',emoji:'⛲',desc:'Поддерживает силы котика',price:900,income:3.5,click:4},
+    {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:1800,income:6,click:6},
+    {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:4200,income:12,click:10},
+    {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:9000,income:20,click:15},
+    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:38,click:24}
   ];
-  const fresh=()=>({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:['ball'],equipped:null,visits:0,careDay:'',careDone:false});
-  let state=load();
-  function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x?{...fresh(),...x}:fresh()}catch{return fresh()}}
-  function save(){state.last=Date.now();localStorage.setItem(KEY,JSON.stringify(state))}
-  function clamp(v){return Math.max(0,Math.min(100,Math.round(v)))}
-  function applyOffline(){const mins=Math.max(0,Math.min(720,(Date.now()-state.last)/60000));if(mins>1){state.hunger=clamp(state.hunger-mins*.12);state.happy=clamp(state.happy-mins*.07);state.energy=clamp(state.energy-mins*.035);state.clean=clamp(state.clean-mins*.045)}state.visits++;save()}
+  const beds = [
+    {name:'Облачная лежанка',emoji:'☁️',price:1200,level:10},
+    {name:'Королевская лежанка',emoji:'👑',price:18000,level:20},
+    {name:'Кристальная лежанка',emoji:'💎',price:150000,level:35},
+    {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
+    {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
+  ];
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0});
+  function load() {
+    try {
+      const old = JSON.parse(localStorage.getItem(KEY));
+      if (!old) return fresh();
+      const s = Object.assign(fresh(), old);
+      s.itemLevels = s.itemLevels || {};
+      s.owned = Array.isArray(s.owned) ? s.owned : [];
+      s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
+      s.rebirths = Number(s.rebirths) || 0;
+      s.bedTier = Number(s.bedTier) || 0;
+      s.incomeLevel = Number(s.incomeLevel) || 0;
+      s.clickLevel = Number(s.clickLevel) || 0;
+      return s;
+    } catch (e) { return fresh(); }
+  }
+  let state = load();
+  function save() {
+    state.last = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Не удалось сохранить игру. Скачай резервную копию в профиле.'); }
+  }
+  const clamp = v => Math.max(0, Math.min(100, v));
+  const round = n => Math.floor(n);
+  function levelNeed(level) { return Math.floor(100 * Math.pow(1.32, Math.max(0, level - 1))); }
+  function currentBed() { return beds[Math.min(state.rebirths, beds.length - 1)]; }
+  function itemIncome() { return items.reduce((sum,it) => sum + (state.itemLevels[it.id] || 0) * it.income, 0); }
+  function itemClick() { return items.reduce((sum,it) => sum + (state.itemLevels[it.id] || 0) * it.click, 0); }
+  function careMultiplier() {
+    let m = 1;
+    if (state.hunger < 20) m *= 0.45; else if (state.hunger < 45) m *= 0.75;
+    if (state.energy < 15) m *= 0.4; else if (state.energy < 40) m *= 0.75;
+    if (state.happy < 20) m *= 0.75;
+    return m;
+  }
+  function incomePerMinute() { return (0.6 + state.incomeLevel * 1.25 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier(); }
+  function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
+  function applyOffline() {
+    const mins = Math.max(0, Math.min(720, (Date.now() - (state.last || Date.now())) / 60000));
+    if (mins > 0.1) {
+      const earned = round(incomePerMinute() * mins);
+      state.coins += earned; state.totalEarned += earned;
+      state.hunger = clamp(state.hunger - mins * (state.itemLevels.auto ? 0.055 : 0.12));
+      state.happy = clamp(state.happy - mins * 0.07);
+      state.energy = clamp(state.energy - mins * 0.045);
+      state.clean = clamp(state.clean - mins * 0.045);
+      state.offlineEarned = earned;
+      state.offlineMinutes = round(mins);
+    }
+    state.visits = (state.visits || 0) + 1;
+    save();
+    if (state.offlineEarned > 0) setTimeout(() => toast('Пока тебя не было, котик заработал +' + state.offlineEarned + ' 🪙'), 500);
+  }
   applyOffline();
-  function render(){ $('coins').textContent=state.coins; $('petName').textContent=state.name; $('level').textContent=state.level; $('xpText').textContent=`${state.xp} / ${state.level*100} опыта`;setStat('hunger',state.hunger);setStat('happy',state.happy);setStat('energy',state.energy);setStat('clean',state.clean);updateMood();}
-  function setStat(k,v){$(k+'Val').textContent=Math.round(v)+'%';$(k+'Bar').style.width=v+'%'}
-  function setCat(key,line){$('petImage').src=images[key]||images.normal;if(line)bubble(line);$('petWrap').classList.remove('bounce');void $('petWrap').offsetWidth;$('petWrap').classList.add('bounce')}
-  function bubble(line){$('speech').textContent=line;$('speech').classList.add('show');clearTimeout(bubble.timer);bubble.timer=setTimeout(()=>$('speech').classList.remove('show'),2200)}
-  function updateMood(){let key='normal',tag='спокойный котик ♡';if(state.energy<22){key='sleep';tag='хочет спать'}else if(state.hunger<22){key='sad';tag='проголодался'}else if(state.happy<25){key='cry';tag='немного грустит'}else if(state.happy>80){key='happy';tag='счастливый котик ♡'}$('moodTag').textContent=tag;if(!document.body.dataset.action)setCat(key)}
-  function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
-  function gainXP(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.coins+=30;toast('Новый уровень! +30 монет 🪙')}}
-  function act(a){document.body.dataset.action='1';let msg='',img='normal';if(a==='feed'){if(state.hunger>94)return toast('Котик уже совсем сытый ♡');state.hunger=clamp(state.hunger+22);state.happy=clamp(state.happy+5);img='lick';msg='Ням-ням! Спасибо!'}if(a==='play'){if(state.energy<18)return toast('Котик устал, пусть отдохнёт');state.energy=clamp(state.energy-13);state.happy=clamp(state.happy+19);state.hunger=clamp(state.hunger-5);gainXP(12);img='play';msg='Ура! Ещё поиграем?'}if(a==='pet'){state.happy=clamp(state.happy+13);gainXP(5);img='love';msg='Мррр… так приятно ♡'}if(a==='wash'){state.clean=100;state.happy=clamp(state.happy+4);img='surprise';msg='Теперь я чистенький!'}if(a==='sleep'){state.energy=clamp(state.energy+35);state.hunger=clamp(state.hunger-4);img='sleep';msg='Сладких снов… zZ'}save();render();setCat(img,msg);delete document.body.dataset.action}
-  document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
-  function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.add('open')}$('modalClose').onclick=()=>$('modal').classList.remove('open');$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open')});
-  function shop(){openModal(`<h3>Магазин котика 🛍️</h3><p class="modal-sub">Покупай вкусняшки и маленькие радости за монетки.</p><div class="shop-grid">${catalog.map(it=>`<div class="shop-item"><div class="emoji">${it.emoji}</div><b>${it.name}</b><small>${it.desc}</small><button data-buy="${it.id}">${state.owned.includes(it.id)?'Уже куплено':'🪙 '+it.price}</button></div>`).join('')}</div>`);document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy))}
-  function buy(id){const it=catalog.find(x=>x.id===id);if(!it||state.owned.includes(id))return toast('У тебя уже есть эта вещь');if(state.coins<it.price)return toast('Пока не хватает монеток');state.coins-=it.price;state.owned.push(id);if(it.type==='food'){state.inventory.push(id);toast(`${it.name} куплено! Найдёшь в запасах ♡`)}else{state.equipped=id;toast(`${it.name} теперь у котика! ♡`)}save();render();shop()}
-  function room(){const decor=catalog.filter(x=>x.type==='decor'||x.type==='accessory'||x.type==='toy');openModal(`<h3>Комната Пончика 🏡</h3><p class="modal-sub">Твои покупки: ${state.owned.length} предмет(а).</p><div class="room-options">${decor.map(it=>`<button class="room-option" data-equip="${it.id}" ${!state.owned.includes(it.id)?'disabled':''}><span>${it.emoji}</span>${it.name}${state.equipped===it.id?' ✓':''}</button>`).join('')}</div><p class="modal-sub" style="margin-top:13px">Украшения и аксессуары пока отображаются как выбранный предмет. В следующих версиях добавим их прямо в комнату.</p>`);document.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{if(!state.owned.includes(b.dataset.equip))return;state.equipped=b.dataset.equip;save();room();toast('Предмет выбран ♡')})}
-  function profile(){openModal(`<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя</span><b>${escapeHtml(state.name)}</b></div><div class="profile-stat"><span>Уровень</span><b>${state.level}</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 ${state.coins}</b></div><div class="profile-stat"><span>Предметы</span><b>${state.owned.length}</b></div><div class="profile-stat"><span>Опыт</span><b>${state.xp} / ${state.level*100}</b></div><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="resetSave" style="background:#f3e7ed">Сбросить игру</button>`);$('exportSave').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tabby-love-save.json';a.click();URL.revokeObjectURL(a.href)};$('resetSave').onclick=()=>{if(confirm('Точно начать игру заново?')){state=fresh();save();render();$('modal').classList.remove('open');toast('Новая игра началась')}}}
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-  function rename(){openModal(`<h3>Как назовём котика? ✨</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="${escapeHtml(state.name)}" style="width:100%;border:1px solid #efdae4;border-radius:13px;padding:12px;font:700 14px Nunito;color:#51434d"><button class="primary-btn" id="saveName">Сохранить имя</button>`);$('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡')}}}
+  function toast(t) {
+    const el = $('toast'); if (!el) return;
+    el.textContent = t; el.classList.add('show');
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function bubble(t) { $('speech').textContent = t; $('speech').classList.add('show'); clearTimeout(bubble.timer); bubble.timer = setTimeout(() => $('speech').classList.remove('show'), 2100); }
+  function setCat(key, line) {
+    $('petImage').src = images[key] || images.normal;
+    if (line) bubble(line);
+    $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
+  }
+  function render() {
+    $('coins').textContent = round(state.coins).toLocaleString('ru-RU');
+    $('petName').textContent = state.name;
+    $('level').textContent = state.level;
+    $('xpText').textContent = round(state.xp) + ' / ' + levelNeed(state.level) + ' опыта';
+    $('incomeValue').textContent = incomePerMinute().toFixed(1) + ' 🪙/мин';
+    $('clickValue').textContent = '+' + round(clickReward()) + ' 🪙';
+    $('rebirthValue').textContent = state.rebirths;
+    setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
+    updateMood();
+    $('dailyText').textContent = state.careDone && state.careDay === new Date().toDateString() ? 'Ты уже позаботилась о котике сегодня ♡' : 'Погладь котика и получи ежедневный бонус!';
+  }
+  function setStat(k,v) { $(k+'Val').textContent = Math.round(v)+'%'; $(k+'Bar').style.width = v+'%'; }
+  function updateMood() {
+    let key='normal', tag='спокойный котик ♡';
+    if (state.energy < 22) {key='sleep';tag='хочет спать';}
+    else if (state.hunger < 22) {key='sad';tag='проголодался';}
+    else if (state.happy < 25) {key='cry';tag='немного грустит';}
+    else if (state.happy > 80) {key='happy';tag='счастливый котик ♡';}
+    $('moodTag').textContent = tag;
+    if (!document.body.dataset.action) $('petImage').src = images[key];
+  }
+  function gainXP(n) {
+    state.xp += n;
+    let ups = 0;
+    while (state.xp >= levelNeed(state.level)) {
+      state.xp -= levelNeed(state.level); state.level++; state.coins += Math.floor(30 + state.level * 7); ups++;
+    }
+    if (ups) toast('Новый уровень! +' + ups + ' уровень(я) и бонусные монетки 🎉');
+  }
+  function act(a) {
+    document.body.dataset.action='1'; let msg='', img='normal';
+    if (a==='feed') {
+      if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
+      state.hunger=clamp(state.hunger+24); state.happy=clamp(state.happy+5); img='lick'; msg='Ням-ням! Спасибо!';
+    } else if (a==='play') {
+      if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
+      state.energy=clamp(state.energy-13); state.happy=clamp(state.happy+17); state.hunger=clamp(state.hunger-5); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+    } else if (a==='pet') {
+      state.happy=clamp(state.happy+11); gainXP(5); img='love'; msg='Мррр… так приятно ♡';
+    } else if (a==='wash') {
+      state.clean=100; state.happy=clamp(state.happy+3); img='surprise'; msg='Теперь я чистенький!';
+    } else if (a==='sleep') {
+      state.energy=clamp(state.energy+32); state.hunger=clamp(state.hunger-4); img='sleep'; msg='Сладких снов… zZ';
+    } else if (a==='click') {
+      const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
+      gainXP(2 + state.clickLevel); img='excited'; msg='Ты заработала +' + earned + ' монеток!';
+    }
+    save(); render(); setCat(img,msg); delete document.body.dataset.action;
+  }
+  document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => act(b.dataset.action)));
+  $('petImage').addEventListener('click', () => act('click'));
+  $('petImage').style.cursor='pointer';
+  function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); }
+  $('modalClose').onclick=()=>$('modal').classList.remove('open');
+  $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
+  function shop() {
+    let html='<h3>Магазин улучшений 🛍️</h3><p class="modal-sub">Покупай предметы и улучшай их снова и снова. Все уровни предметов сохраняются после перерождения!</p><div class="shop-grid">';
+    items.forEach(it=>{
+      const lv=state.itemLevels[it.id]||0, cost=Math.floor(it.price*Math.pow(1.72,lv));
+      html+='<div class="shop-item"><div class="emoji">'+it.emoji+'</div><b>'+it.name+'</b><small>'+it.desc+'</small><small class="upgrade-level">Уровень '+lv+' · +'+it.income.toFixed(1)+' дохода/мин за уровень</small><button data-upgrade="'+it.id+'">Улучшить · 🪙 '+cost+'</button></div>';
+    });
+    html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +1,25/мин · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
+    openModal(html);
+    document.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgradeItem(b.dataset.upgrade));
+    $('incomeUpgrade').onclick=upgradeIncome; $('clickUpgrade').onclick=upgradeClick;
+  }
+  function upgradeItem(id) {
+    const it=items.find(x=>x.id===id); if(!it)return;
+    const lv=state.itemLevels[id]||0, cost=Math.floor(it.price*Math.pow(1.72,lv));
+    if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
+    state.coins-=cost; state.itemLevels[id]=lv+1; if(!state.owned.includes(id))state.owned.push(id);
+    save(); render(); shop(); toast(it.name+' улучшен до уровня '+(lv+1)+'!');
+  }
+  function upgradeIncome() {
+    const cost=Math.floor(100*Math.pow(1.85,state.incomeLevel));
+    if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
+    state.coins-=cost; state.incomeLevel++; save(); render(); shop(); toast('Пассивный доход увеличен!');
+  }
+  function upgradeClick() {
+    const cost=Math.floor(75*Math.pow(1.8,state.clickLevel));
+    if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
+    state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
+  }
+  function room() {
+    let html='<h3>Комната Пончика 🏡</h3><p class="modal-sub">Все купленные предметы и их бонусы остаются с тобой навсегда.</p>';
+    items.forEach(it=>{const lv=state.itemLevels[it.id]||0;html+='<div class="profile-stat"><span>'+it.emoji+' '+it.name+'</span><b>Уровень '+lv+'</b></div>';});
+    html+='<div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div>';
+    openModal(html);
+  }
+  function bedShop() {
+    const bed=currentBed();
+    const already=state.bedTier>state.rebirths;
+    openModal('<h3>Новая лежанка 🛏️</h3><p class="modal-sub">Для следующего перерождения нужна особенная лежанка. Купленные улучшения и предметы не пропадут.</p><div class="bed-card"><div class="emoji">'+bed.emoji+'</div><b>'+bed.name+'</b><p>Требуемый уровень: '+bed.level+'</p><p>Цена: 🪙 '+bed.price.toLocaleString('ru-RU')+'</p><button class="primary-btn" id="buyBed" '+(already?'disabled':'')+'>'+(already?'Уже куплена':'Купить лежанку')+'</button></div><button class="primary-btn" id="rebirthButton" '+(!already?'disabled':'')+'>Переродиться</button><p class="modal-sub">После перерождения сбросятся монетки, уровень и опыт. Все предметы, их уровни и постоянные улучшения сохранятся. Доход навсегда вырастет на 25%.</p>');
+    $('buyBed').onclick=()=>{
+      if(state.bedTier>state.rebirths)return;
+      if(state.level<bed.level)return toast('Сначала достигни '+bed.level+' уровня!');
+      if(state.coins<bed.price)return toast('Нужно ещё '+(bed.price-state.coins).toLocaleString('ru-RU')+' монеток');
+      state.coins-=bed.price; state.bedTier=state.rebirths+1; save(); render(); bedShop(); toast('Новая лежанка куплена! ♡');
+    };
+    $('rebirthButton').onclick=doRebirth;
+  }
+  function doRebirth() {
+    if(state.bedTier<=state.rebirths)return toast('Сначала купи новую лежанку!');
+    const next=state.rebirths+1;
+    if(!confirm('Переродить котика? Монетки, уровень и опыт сбросятся. Все предметы и их бонусы останутся.'))return;
+    state.rebirths=next; state.coins=100; state.level=1; state.xp=0;
+    state.hunger=85; state.happy=90; state.energy=80; state.clean=95;
+    state.last=Date.now(); save(); render(); $('modal').classList.remove('open');
+    toast('Новое начало! Постоянный доход увеличен на 25% ✨');
+  }
+  function profile() {
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerMinute().toFixed(1)+' 🪙/мин</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="importSave">Загрузить резервную копию</button><input type="file" id="importFile" accept="application/json" hidden>');
+    $('exportSave').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tabby-love-save.json';a.click();URL.revokeObjectURL(a.href);};
+    $('importSave').onclick=()=>$('importFile').click();
+    $('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||typeof data!=='object'||!('level'in data)||!('coins'in data))throw new Error('bad save');state=Object.assign(fresh(),data);state.itemLevels=state.itemLevels||{};save();render();profile();toast('Сохранение загружено!');}catch(err){toast('Не удалось прочитать файл сохранения');}};reader.readAsText(file);};
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function rename() {
+    openModal('<h3>Как назовём котика? ✨</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><button class="primary-btn" id="saveName">Сохранить имя</button>');
+    $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
+  }
   $('renameBtn').onclick=rename;
-  function daily(){const today=new Date().toDateString();if(state.careDay!==today){state.careDay=today;state.careDone=false}if(state.careDone)return toast('Ты уже позаботилась о котике сегодня ♡');state.careDone=true;state.coins+=20;state.happy=clamp(state.happy+10);gainXP(10);save();render();toast('Ежедневная забота: +20 монет 🪙')}
+  function daily() {
+    const today=new Date().toDateString();
+    if(state.careDay!==today){state.careDay=today;state.careDone=false;}
+    if(state.careDone)return toast('Ты уже позаботилась о котике сегодня ♡');
+    state.careDone=true;state.coins+=Math.floor(35+state.rebirths*15);state.happy=clamp(state.happy+10);gainXP(15);save();render();toast('Ежедневная забота: бонус получен 🪙');
+  }
   $('dailyBtn').onclick=daily;
-  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.tab));if(b.dataset.tab==='shop')shop();if(b.dataset.tab==='room')room();if(b.dataset.tab==='profile')profile()}));
-  $('dailyText').textContent=state.careDone&&state.careDay===new Date().toDateString()?'Ты уже подарила котику немного заботы сегодня ♡':'Погладь котика и получи ежедневный бонус!';
-  setInterval(()=>{state.hunger=clamp(state.hunger-.35);state.happy=clamp(state.happy-.18);state.energy=clamp(state.energy-.08);state.clean=clamp(state.clean-.12);save();render()},60000);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.tab));
+    if(b.dataset.tab==='shop')shop(); if(b.dataset.tab==='room')room(); if(b.dataset.tab==='profile')profile();
+    if(b.dataset.tab==='rebirth')bedShop();
+  }));
+  $('rebirthQuick').onclick=bedShop;
+  setInterval(()=>{
+    state.coins+=incomePerMinute(); state.totalEarned+=incomePerMinute();
+    state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.18:0.35));
+    state.happy=clamp(state.happy-0.18); state.energy=clamp(state.energy-0.08); state.clean=clamp(state.clean-0.12);
+    save(); render();
+  },60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
+  window.addEventListener('pagehide',save);
   render();
 })();
