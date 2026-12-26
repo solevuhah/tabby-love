@@ -62,7 +62,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .box-flap.left{left:-3px;transform:skewY(20deg);transform-origin:bottom right;border-radius:7px 0 0 5px}
 .box-flap.right{right:-3px;transform:skewY(-20deg);transform-origin:bottom left;border-radius:0 7px 5px 0}
 .intro-box.opening .box-flap.left{animation:flapLeft .7s forwards}.intro-box.opening .box-flap.right{animation:flapRight .7s forwards}
-.intro-box.opening{animation:boxDrop .6s .55s forwards}.intro-box.opening~.intro-cat{opacity:1;animation:catPop .85s .45s forwards}
+.intro-box.opening{animation:boxDrop .6s .55s forwards}.intro-scene.revealing .intro-cat{opacity:1;animation:catPop .85s .45s forwards}
 .intro-spark{position:absolute;color:#f3b5d0;font-size:25px;opacity:0}.spark-one{left:25px;top:42px}.spark-two{right:24px;top:22px}
 .intro-name-form{display:none;text-align:left;margin-top:12px}.intro-name-form.visible{display:block;animation:fadeUp .35s ease both}
 .intro-name-form label{display:block;font-size:11px;color:#eeb4cf;font-weight:900;margin:0 0 6px}.intro-name-form .primary-btn{margin-top:9px}
