@@ -249,7 +249,7 @@
     const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
     next.onclick = () => {
       if (box.classList.contains('opening')) return;
-      box.classList.add('opening'); next.disabled = true;
+      box.classList.add('opening'); box.parentElement.classList.add('revealing'); next.disabled = true;
       setTimeout(() => {
         $('introLead').textContent = 'Привет! Как назовём нового друга?';
         form.classList.add('visible'); $('introName').focus();
@@ -289,8 +289,6 @@
     const elapsed = Math.max(0, now - state.needsAt);
     state.needsAt = now;
     decayNeeds(elapsed);
-    const earned = incomePerSecond();
-    state.coins += earned; state.totalEarned += earned;
     save(); render();
   },1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
