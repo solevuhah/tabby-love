@@ -266,11 +266,16 @@
     $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
   }
   function startIntro() {
-    if (state.onboardingDone) return;
+    if (state.onboardingDone && state.ownerName) return;
     const layer = $('intro');
     if (!layer) return;
     layer.classList.add('open');
     const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
+    if (state.onboardingDone && !state.ownerName) {
+      $('introLead').textContent = 'Осталось познакомить котика с хозяином!';
+      box.classList.add('opening'); box.parentElement.classList.add('revealing');
+      next.hidden = true; form.classList.add('visible');
+    }
     next.onclick = () => {
       if (box.classList.contains('opening')) return;
       box.classList.add('opening'); box.parentElement.classList.add('revealing'); next.disabled = true;
@@ -287,9 +292,11 @@
       if (!owner) { $('ownerNameInput').focus(); return; }
       state.name = value; state.ownerName = owner;
       state.ownerGender = document.querySelector('input[name="ownerGender"]:checked')?.value || 'female';
+      if (!state.onboardingDone) {
+        state.hunger = 100; state.happy = 100; state.energy = 100; state.clean = 100;
+        state.last = Date.now(); state.needsAt = Date.now();
+      }
       state.onboardingDone = true;
-      state.hunger = 100; state.happy = 100; state.energy = 100; state.clean = 100;
-      state.last = Date.now(); state.needsAt = Date.now();
       save(); render(); layer.classList.remove('open');
       toast('Теперь '+value+' и '+owner+' — одна команда ♡');
     };
@@ -349,7 +356,11 @@
     save(); render();
   },1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
-  window.addEventListener('pagehide',save);
+  window.addEventListener('pagehide',()=>{
+    save();
+    const cloud = tg && tg.CloudStorage;
+    if (cloud && cloud.setItem && cloudReady) cloud.setItem(KEY, JSON.stringify(state), () => {});
+  });
   render();
   startCloudSync();
 })();
