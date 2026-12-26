@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#f8eaf1"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика">
-  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=idle-20261227">
+  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=theme-second-1">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar"><div><div class="eyebrow">ТВОЙ МАЛЕНЬКИЙ ДРУГ</div><h1>Tabby <span>Love</span> <b>♡</b></h1></div><div class="wallet">🪙 <strong id="coins">120</strong></div></header>
+  <header class="topbar"><div><div class="eyebrow">ТВОЙ МАЛЕНЬКИЙ ДРУГ</div><h1>Tabby <span>Love</span> <b>♡</b></h1></div><div class="top-actions"><button class="theme-toggle" id="themeToggle" aria-label="Включить чёрно-розовую тему">🖤</button><div class="wallet">🪙 <strong id="coins">120</strong></div></div></header>
   <main>
     <section class="room-card">
       <div class="room-head"><div><span class="tiny-label">ДОМАШНИЙ ПИТОМЕЦ</span><h2 id="petName">Пончик</h2><div class="level-line">Уровень <b id="level">1</b> <span class="dot">·</span> <span id="xpText">0 / 100 опыта</span></div></div><button class="icon-btn" id="renameBtn" aria-label="Переименовать котика">✎</button></div>
-      <div class="economy-strip"><div><small>Пассивный доход</small><b id="incomeValue">0.6 🪙/мин</b></div><div><small>За клик по котику</small><b id="clickValue">+1 🪙</b></div><div><small>Перерождения</small><b id="rebirthValue">0</b></div></div>
+      <div class="economy-strip"><div><small>Пассивный доход</small><b id="incomeValue">0.010 🪙/сек</b></div><div><small>За клик по котику</small><b id="clickValue">+1 🪙</b></div><div><small>Перерождения</small><b id="rebirthValue">0</b></div></div>
       <div class="scene" id="scene"><div class="sun-glow"></div><div class="window"><span>☁</span><span>☁</span></div><div class="plant">🌿</div><div class="floor"></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик" title="Нажми на котика, чтобы заработать монетки"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
       <p class="tap-hint">👆 Нажимай на котика — получай монетки и опыт!</p>
       <div class="status-grid" id="statusGrid">
@@ -31,5 +31,5 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
-<script src="app.js?v=idle-20261227"></script>
+<script src="app.js?v=theme-second-1"></script>
 </body></html>
