@@ -36,3 +36,15 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .upgrade-level{margin-top:5px;color:#e89bbd!important}.upgrade-special,.bed-card{margin-top:13px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}.upgrade-special b{display:block;font-size:12px;margin-top:8px}.upgrade-special p,.bed-card p{font-size:10px;color:var(--muted);margin:4px 0}.bed-card{text-align:center}.bed-card .emoji{font-size:40px}.bed-card b{display:block;font-size:14px}.text-input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:#120f16;color:var(--ink);font:700 14px Nunito}
 @keyframes bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-13px) rotate(-3deg)}70%{transform:translateY(-3px)}}
 @media(min-width:600px){.app-shell{padding-top:25px}.scene{height:285px}.pet-wrap{height:235px;width:215px}}
+
+/* Compact image-based controls and touch-safe pet area */
+.ui-icon{display:inline-block;object-fit:contain;filter:invert(78%) sepia(18%) saturate(730%) hue-rotate(285deg) brightness(104%)}
+.wallet{display:flex;align-items:center;gap:7px}.wallet-icon{width:17px;height:17px}
+.status-top span{display:flex;align-items:center;gap:5px}.stat-icon{width:13px;height:13px}
+.actions button{gap:6px}.care-icon{width:22px;height:22px;object-fit:contain;filter:invert(78%) sepia(18%) saturate(730%) hue-rotate(285deg) brightness(104%)}
+.nav-item{gap:4px}.nav-icon{width:19px;height:19px;filter:invert(70%) sepia(12%) saturate(600%) hue-rotate(285deg) brightness(95%)}
+.nav-item.active .nav-icon{filter:invert(74%) sepia(26%) saturate(800%) hue-rotate(285deg) brightness(110%)}
+.pet-wrap,.pet-wrap *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}
+.pet-wrap{touch-action:none;cursor:pointer}
+.pet-wrap img{pointer-events:none;-webkit-user-drag:none;user-drag:none}
+@media(max-width:370px){.nav-item{min-width:48px;font-size:8px}.nav-icon{width:17px;height:17px}.actions button{font-size:8px}}
