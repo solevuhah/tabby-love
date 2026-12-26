@@ -48,3 +48,25 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .pet-wrap{touch-action:none;cursor:pointer}
 .pet-wrap img{pointer-events:none;-webkit-user-drag:none;user-drag:none}
 @media(max-width:370px){.nav-item{min-width:48px;font-size:8px}.nav-icon{width:17px;height:17px}.actions button{font-size:8px}}
+
+/* First-visit kitten introduction */
+.intro-backdrop{display:none;position:fixed;z-index:50;inset:0;background:radial-gradient(ellipse at 50% 35%,#392537,#100d13 72%);align-items:center;justify-content:center;padding:22px}
+.intro-backdrop.open{display:flex}.intro-card{width:min(420px,100%);text-align:center;background:#1b151e;border:1px solid #493247;border-radius:25px;padding:25px 20px 22px;box-shadow:0 24px 80px #0009;overflow:hidden}
+.intro-kicker{font-size:9px;letter-spacing:2px;font-weight:900;color:#e99abb}.intro-card h2{font-size:24px;margin:7px 0 4px}.intro-card p{font-size:12px;color:var(--muted);margin:0}
+.intro-scene{height:230px;position:relative;margin:8px auto 10px;max-width:300px}
+.intro-cat{position:absolute;z-index:1;width:170px;height:175px;object-fit:contain;left:50%;bottom:24px;transform:translateX(-50%) translateY(42px) scale(.82);opacity:0;filter:drop-shadow(0 8px 8px #0005)}
+.intro-box{position:absolute;z-index:2;width:170px;height:120px;left:50%;bottom:22px;transform:translateX(-50%)}
+.box-front{position:absolute;inset:34px 0 0;background:linear-gradient(135deg,#bd7b9a,#80506d);border:2px solid #e2a7c2;border-radius:8px 8px 13px 13px;box-shadow:0 12px 20px #0004}
+.box-front:after{content:'♡';position:absolute;left:0;right:0;top:17px;color:#ffe0ed;font-size:24px}
+.box-flap{position:absolute;z-index:2;top:22px;width:92px;height:48px;background:#d49ab4;border:2px solid #f0c1d5}
+.box-flap.left{left:-3px;transform:skewY(20deg);transform-origin:bottom right;border-radius:7px 0 0 5px}
+.box-flap.right{right:-3px;transform:skewY(-20deg);transform-origin:bottom left;border-radius:0 7px 5px 0}
+.intro-box.opening .box-flap.left{animation:flapLeft .7s forwards}.intro-box.opening .box-flap.right{animation:flapRight .7s forwards}
+.intro-box.opening{animation:boxDrop .6s .55s forwards}.intro-box.opening~.intro-cat{opacity:1;animation:catPop .85s .45s forwards}
+.intro-spark{position:absolute;color:#f3b5d0;font-size:25px;opacity:0}.spark-one{left:25px;top:42px}.spark-two{right:24px;top:22px}
+.intro-name-form{display:none;text-align:left;margin-top:12px}.intro-name-form.visible{display:block;animation:fadeUp .35s ease both}
+.intro-name-form label{display:block;font-size:11px;color:#eeb4cf;font-weight:900;margin:0 0 6px}.intro-name-form .primary-btn{margin-top:9px}
+@keyframes flapLeft{to{transform:translate(-28px,-35px) rotate(-28deg);opacity:0}}@keyframes flapRight{to{transform:translate(28px,-35px) rotate(28deg);opacity:0}}
+@keyframes boxDrop{to{transform:translateX(-50%) translateY(85px) scale(.86);opacity:0}}
+@keyframes catPop{0%{opacity:0;transform:translateX(-50%) translateY(48px) scale(.75)}70%{opacity:1;transform:translateX(-50%) translateY(-12px) scale(1.04)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
