@@ -273,6 +273,7 @@
     const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
     if (state.onboardingDone && !state.ownerName) {
       $('introLead').textContent = 'Осталось познакомить котика с хозяином!';
+      $('introName').value = state.name || '';
       box.classList.add('opening'); box.parentElement.classList.add('revealing');
       next.hidden = true; form.classList.add('visible');
     }
