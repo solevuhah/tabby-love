@@ -30,6 +30,7 @@
       const s = Object.assign(fresh(), old);
       s.itemLevels = s.itemLevels || {};
       s.owned = Array.isArray(s.owned) ? s.owned : [];
+      s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
       s.rebirths = Number(s.rebirths) || 0;
       s.bedTier = Number(s.bedTier) || 0;
       s.incomeLevel = Number(s.incomeLevel) || 0;
