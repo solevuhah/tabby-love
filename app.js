@@ -6,17 +6,17 @@
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
-    {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:80,income:0.35,click:1},
-    {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:180,income:0.8,click:2},
-    {id:'scratch',name:'Когтеточка',emoji:'🪵',desc:'Котик тренируется и зарабатывает',price:420,income:1.8,click:3},
-    {id:'fountain',name:'Фонтанчик',emoji:'⛲',desc:'Поддерживает силы котика',price:900,income:3.5,click:4},
-    {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:1800,income:6,click:6},
-    {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:4200,income:12,click:10},
-    {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:9000,income:20,click:15},
-    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:38,click:24},
-    {id:'bow',name:'Розовый бантик',emoji:'🎀',desc:'Старый аксессуар — теперь тоже даёт бонус',price:120,income:1.2,click:2},
-    {id:'crown',name:'Корона',emoji:'👑',desc:'Старый аксессуар — теперь тоже даёт бонус',price:200,income:2,click:4},
-    {id:'bed',name:'Облачная лежанка',emoji:'☁️',desc:'Старая лежанка — теперь тоже даёт бонус',price:160,income:1.5,click:1}
+    {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:80,income:1,click:1},
+    {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:180,income:2,click:2},
+    {id:'scratch',name:'Когтеточка',emoji:'🪵',desc:'Котик тренируется и зарабатывает',price:420,income:4,click:3},
+    {id:'fountain',name:'Фонтанчик',emoji:'⛲',desc:'Поддерживает силы котика',price:900,income:7,click:4},
+    {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:1800,income:12,click:6},
+    {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:4200,income:24,click:10},
+    {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:9000,income:40,click:15},
+    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:75,click:24},
+    {id:'bow',name:'Розовый бантик',emoji:'🎀',desc:'Старый аксессуар — теперь тоже даёт бонус',price:120,income:3,click:2},
+    {id:'crown',name:'Корона',emoji:'👑',desc:'Старый аксессуар — теперь тоже даёт бонус',price:200,income:5,click:4},
+    {id:'bed',name:'Облачная лежанка',emoji:'☁️',desc:'Старая лежанка — теперь тоже даёт бонус',price:160,income:4,click:1}
   ];
   const beds = [
     {name:'Облачная лежанка',emoji:'☁️',price:1200,level:10},
@@ -29,6 +29,7 @@
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
     s.itemLevels = s.itemLevels || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
+    s.coins = Math.floor(Number(s.coins) || 0); s.totalEarned = Math.floor(Number(s.totalEarned) || 0);
     s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
     s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
     s.incomeLevel = Number(s.incomeLevel) || 0; s.clickLevel = Number(s.clickLevel) || 0;
@@ -69,8 +70,7 @@
     if (state.happy < 20) m *= 0.75;
     return m;
   }
-  function incomePerMinute() { return (0.6 + state.incomeLevel * 1.25 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier(); }
-  function incomePerSecond() { return incomePerMinute() / 60; }
+  function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
   const NEED_RATES = { hunger: 2.4, happy: 1.4, energy: 1.1, clean: 1.8 }; // points per minute
   function decayNeeds(elapsedMs) {
@@ -125,7 +125,7 @@
     if (Date.now() >= emotionUntil && $('petImage').getAttribute('src') !== selectedCatImage()) $('petImage').src = selectedCatImage();
     $('level').textContent = state.level;
     $('xpText').textContent = round(state.xp) + ' / ' + levelNeed(state.level) + ' опыта';
-    $('incomeValue').textContent = incomePerSecond().toFixed(3) + ' 🪙/сек';
+    $('incomeValue').textContent = incomePerSecond().toLocaleString('ru-RU') + ' 🪙/сек';
     $('clickValue').textContent = '+' + round(clickReward()) + ' 🪙';
     $('rebirthValue').textContent = state.rebirths;
     setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
@@ -203,7 +203,7 @@
       const lv=state.itemLevels[it.id]||0, cost=Math.floor(it.price*Math.pow(1.72,lv));
       html+='<div class="shop-item"><div class="emoji">'+it.emoji+'</div><b>'+it.name+'</b><small>'+it.desc+'</small><small class="upgrade-level">Уровень '+lv+' · +'+(it.income/60).toFixed(3)+' дохода/сек за уровень</small><button data-upgrade="'+it.id+'">Улучшить · 🪙 '+cost+'</button></div>';
     });
-    html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +0,021/сек · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
+    html+='</div><div class="upgrade-special"><b>⚙️ Улучшение заработка</b><p>Текущий уровень: '+state.incomeLevel+'</p><button class="primary-btn" id="incomeUpgrade">Доход +2 🪙/сек · 🪙 '+Math.floor(100*Math.pow(1.85,state.incomeLevel))+'</button><b>👆 Сила клика</b><p>Текущий уровень: '+state.clickLevel+'</p><button class="primary-btn" id="clickUpgrade">Клик сильнее · 🪙 '+Math.floor(75*Math.pow(1.8,state.clickLevel))+'</button></div>';
     openModal(html);
     document.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>upgradeItem(b.dataset.upgrade));
     $('incomeUpgrade').onclick=upgradeIncome; $('clickUpgrade').onclick=upgradeClick;
@@ -274,7 +274,7 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Пригласи друга по Telegram username — отправим ему ссылку на игру.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Сейв синхронизируется через Telegram CloudStorage только внутри Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
@@ -379,7 +379,7 @@
   }
   setInterval(()=>{
     const earned = incomePerSecond();
-    state.coins += earned; state.totalEarned += earned;
+    state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
     save(); render();
   },1000);
   state.needsAt = state.needsAt || Date.now();
