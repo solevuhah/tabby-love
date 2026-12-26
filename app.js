@@ -106,9 +106,8 @@
   let emotionUntil = 0;
   function selectedCatImage() { return images[state.catSkin] || images.normal; }
   function setCat(key, line) {
-    $('petImage').src = images[key] || selectedCatImage();
-    emotionUntil = Date.now() + 1700; clearTimeout(setCat.timer);
-    setCat.timer = setTimeout(() => { $('petImage').src = selectedCatImage(); emotionUntil = 0; }, 1750);
+    // Keep the chosen portrait stable; actions animate the wrapper and speech bubble only.
+    emotionUntil = Date.now() + 500;
     if (line) bubble(line);
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
@@ -169,7 +168,7 @@
     } else if (a==='click') {
       if (state.energy < 2) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-0.18); state.hunger=clamp(state.hunger-0.10);
+      state.energy=clamp(state.energy-0.45); state.hunger=clamp(state.hunger-0.20);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
@@ -334,6 +333,8 @@
       const overlay = $('streakOverlay');
       if (overlay) {
         $('streakPopupValue').textContent = state.loginStreak;
+        const streakCopy = overlay.querySelector('.streak-pop p');
+        if (streakCopy) streakCopy.textContent = state.ownerGender === 'male' ? 'Ты снова заглянул к своему котику ♡' : 'Ты снова заглянула к своему котику ♡';
         overlay.classList.add('show');
         $('streakPopupClose').onclick = () => overlay.classList.remove('show');
       }
