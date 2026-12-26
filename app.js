@@ -1,0 +1,48 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const tg = window.Telegram?.WebApp;
+  tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#f8eaf1'); tg?.setBackgroundColor?.('#fff7fa');
+  const KEY='tabby-love-save-v1';
+  const cat=(n)=>`assets/cats/tabby_gray_cat_nyasticks/png/file_${n}.png`;
+  const images={normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
+  const catalog=[
+    {id:'fish',name:'Рыбка',desc:'Вкусный перекус для котика',emoji:'🐟',price:15,type:'food',effect:{hunger:18,happy:3}},
+    {id:'milk',name:'Молочко',desc:'Немного вкусного молочка',emoji:'🥛',price:20,type:'food',effect:{hunger:12,happy:7}},
+    {id:'cake',name:'Пирожное',desc:'Сладкий сюрприз',emoji:'🧁',price:35,type:'food',effect:{hunger:8,happy:15}},
+    {id:'ball',name:'Клубочек',desc:'Игрушка для весёлых игр',emoji:'🧶',price:45,type:'toy'},
+    {id:'mouse',name:'Мышка',desc:'Любимая игрушечная мышка',emoji:'🐭',price:60,type:'toy'},
+    {id:'bow',name:'Розовый бантик',desc:'Милый аксессуар',emoji:'🎀',price:90,type:'accessory'},
+    {id:'crown',name:'Корона',desc:'Для самого важного котика',emoji:'👑',price:140,type:'accessory'},
+    {id:'bed',name:'Облачная лежанка',desc:'Уютное место для сна',emoji:'☁️',price:110,type:'decor'}
+  ];
+  const fresh=()=>({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:['ball'],equipped:null,visits:0,careDay:'',careDone:false});
+  let state=load();
+  function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x?{...fresh(),...x}:fresh()}catch{return fresh()}}
+  function save(){state.last=Date.now();localStorage.setItem(KEY,JSON.stringify(state))}
+  function clamp(v){return Math.max(0,Math.min(100,Math.round(v)))}
+  function applyOffline(){const mins=Math.max(0,Math.min(720,(Date.now()-state.last)/60000));if(mins>1){state.hunger=clamp(state.hunger-mins*.12);state.happy=clamp(state.happy-mins*.07);state.energy=clamp(state.energy-mins*.035);state.clean=clamp(state.clean-mins*.045)}state.visits++;save()}
+  applyOffline();
+  function render(){ $('coins').textContent=state.coins; $('petName').textContent=state.name; $('level').textContent=state.level; $('xpText').textContent=`${state.xp} / ${state.level*100} опыта`;setStat('hunger',state.hunger);setStat('happy',state.happy);setStat('energy',state.energy);setStat('clean',state.clean);updateMood();}
+  function setStat(k,v){$(k+'Val').textContent=Math.round(v)+'%';$(k+'Bar').style.width=v+'%'}
+  function setCat(key,line){$('petImage').src=images[key]||images.normal;if(line)bubble(line);$('petWrap').classList.remove('bounce');void $('petWrap').offsetWidth;$('petWrap').classList.add('bounce')}
+  function bubble(line){$('speech').textContent=line;$('speech').classList.add('show');clearTimeout(bubble.timer);bubble.timer=setTimeout(()=>$('speech').classList.remove('show'),2200)}
+  function updateMood(){let key='normal',tag='спокойный котик ♡';if(state.energy<22){key='sleep';tag='хочет спать'}else if(state.hunger<22){key='sad';tag='проголодался'}else if(state.happy<25){key='cry';tag='немного грустит'}else if(state.happy>80){key='happy';tag='счастливый котик ♡'}$('moodTag').textContent=tag;if(!document.body.dataset.action)setCat(key)}
+  function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
+  function gainXP(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.coins+=30;toast('Новый уровень! +30 монет 🪙')}}
+  function act(a){document.body.dataset.action='1';let msg='',img='normal';if(a==='feed'){if(state.hunger>94)return toast('Котик уже совсем сытый ♡');state.hunger=clamp(state.hunger+22);state.happy=clamp(state.happy+5);img='lick';msg='Ням-ням! Спасибо!'}if(a==='play'){if(state.energy<18)return toast('Котик устал, пусть отдохнёт');state.energy=clamp(state.energy-13);state.happy=clamp(state.happy+19);state.hunger=clamp(state.hunger-5);gainXP(12);img='play';msg='Ура! Ещё поиграем?'}if(a==='pet'){state.happy=clamp(state.happy+13);gainXP(5);img='love';msg='Мррр… так приятно ♡'}if(a==='wash'){state.clean=100;state.happy=clamp(state.happy+4);img='surprise';msg='Теперь я чистенький!'}if(a==='sleep'){state.energy=clamp(state.energy+35);state.hunger=clamp(state.hunger-4);img='sleep';msg='Сладких снов… zZ'}save();render();setCat(img,msg);delete document.body.dataset.action}
+  document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
+  function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.add('open')}$('modalClose').onclick=()=>$('modal').classList.remove('open');$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open')});
+  function shop(){openModal(`<h3>Магазин котика 🛍️</h3><p class="modal-sub">Покупай вкусняшки и маленькие радости за монетки.</p><div class="shop-grid">${catalog.map(it=>`<div class="shop-item"><div class="emoji">${it.emoji}</div><b>${it.name}</b><small>${it.desc}</small><button data-buy="${it.id}">${state.owned.includes(it.id)?'Уже куплено':'🪙 '+it.price}</button></div>`).join('')}</div>`);document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy))}
+  function buy(id){const it=catalog.find(x=>x.id===id);if(!it||state.owned.includes(id))return toast('У тебя уже есть эта вещь');if(state.coins<it.price)return toast('Пока не хватает монеток');state.coins-=it.price;state.owned.push(id);if(it.type==='food'){state.inventory.push(id);toast(`${it.name} куплено! Найдёшь в запасах ♡`)}else{state.equipped=id;toast(`${it.name} теперь у котика! ♡`)}save();render();shop()}
+  function room(){const decor=catalog.filter(x=>x.type==='decor'||x.type==='accessory'||x.type==='toy');openModal(`<h3>Комната Пончика 🏡</h3><p class="modal-sub">Твои покупки: ${state.owned.length} предмет(а).</p><div class="room-options">${decor.map(it=>`<button class="room-option" data-equip="${it.id}" ${!state.owned.includes(it.id)?'disabled':''}><span>${it.emoji}</span>${it.name}${state.equipped===it.id?' ✓':''}</button>`).join('')}</div><p class="modal-sub" style="margin-top:13px">Украшения и аксессуары пока отображаются как выбранный предмет. В следующих версиях добавим их прямо в комнату.</p>`);document.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{if(!state.owned.includes(b.dataset.equip))return;state.equipped=b.dataset.equip;save();room();toast('Предмет выбран ♡')})}
+  function profile(){openModal(`<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя</span><b>${escapeHtml(state.name)}</b></div><div class="profile-stat"><span>Уровень</span><b>${state.level}</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 ${state.coins}</b></div><div class="profile-stat"><span>Предметы</span><b>${state.owned.length}</b></div><div class="profile-stat"><span>Опыт</span><b>${state.xp} / ${state.level*100}</b></div><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="resetSave" style="background:#f3e7ed">Сбросить игру</button>`);$('exportSave').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tabby-love-save.json';a.click();URL.revokeObjectURL(a.href)};$('resetSave').onclick=()=>{if(confirm('Точно начать игру заново?')){state=fresh();save();render();$('modal').classList.remove('open');toast('Новая игра началась')}}}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function rename(){openModal(`<h3>Как назовём котика? ✨</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="${escapeHtml(state.name)}" style="width:100%;border:1px solid #efdae4;border-radius:13px;padding:12px;font:700 14px Nunito;color:#51434d"><button class="primary-btn" id="saveName">Сохранить имя</button>`);$('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡')}}}
+  $('renameBtn').onclick=rename;
+  function daily(){const today=new Date().toDateString();if(state.careDay!==today){state.careDay=today;state.careDone=false}if(state.careDone)return toast('Ты уже позаботилась о котике сегодня ♡');state.careDone=true;state.coins+=20;state.happy=clamp(state.happy+10);gainXP(10);save();render();toast('Ежедневная забота: +20 монет 🪙')}
+  $('dailyBtn').onclick=daily;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.tab));if(b.dataset.tab==='shop')shop();if(b.dataset.tab==='room')room();if(b.dataset.tab==='profile')profile()}));
+  $('dailyText').textContent=state.careDone&&state.careDay===new Date().toDateString()?'Ты уже подарила котику немного заботы сегодня ♡':'Погладь котика и получи ежедневный бонус!';
+  setInterval(()=>{state.hunger=clamp(state.hunger-.35);state.happy=clamp(state.happy-.18);state.energy=clamp(state.energy-.08);state.clean=clamp(state.clean-.12);save();render()},60000);
+  render();
+})();

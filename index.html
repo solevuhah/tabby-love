@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#f8eaf1"><meta name="description" content="Tabby Love — маленькая игра про серого полосатого котика">
+  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar"><div><div class="eyebrow">ТВОЙ МАЛЕНЬКИЙ ДРУГ</div><h1>Tabby <span>Love</span> <b>♡</b></h1></div><div class="wallet">🪙 <strong id="coins">120</strong></div></header>
+  <main>
+    <section class="room-card">
+      <div class="room-head"><div><span class="tiny-label">ДОМАШНИЙ ПИТОМЕЦ</span><h2 id="petName">Пончик</h2><div class="level-line">Уровень <b id="level">1</b> <span class="dot">·</span> <span id="xpText">0 / 100 опыта</span></div></div><button class="icon-btn" id="renameBtn" aria-label="Переименовать котика">✎</button></div>
+      <div class="scene" id="scene"><div class="sun-glow"></div><div class="window"><span>☁</span><span>☁</span></div><div class="plant">🌿</div><div class="floor"></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
+      <div class="status-grid" id="statusGrid">
+        <div class="status"><div class="status-top"><span>🍗 Сытость</span><b id="hungerVal">85%</b></div><div class="bar"><i id="hungerBar"></i></div></div>
+        <div class="status"><div class="status-top"><span>💗 Настроение</span><b id="happyVal">90%</b></div><div class="bar pink"><i id="happyBar"></i></div></div>
+        <div class="status"><div class="status-top"><span>⚡ Энергия</span><b id="energyVal">80%</b></div><div class="bar yellow"><i id="energyBar"></i></div></div>
+        <div class="status"><div class="status-top"><span>🫧 Чистота</span><b id="cleanVal">95%</b></div><div class="bar blue"><i id="cleanBar"></i></div></div>
+      </div>
+      <div class="actions"><button data-action="feed"><span>🍓</span>Покормить</button><button data-action="play"><span>🧶</span>Играть</button><button data-action="pet"><span>🩷</span>Погладить</button><button data-action="wash"><span>🫧</span>Помыть</button><button data-action="sleep"><span>💤</span>Сон</button></div>
+    </section>
+    <section class="quick-row"><button class="quick-card" data-tab="shop"><span class="quick-icon">🛍️</span><span><b>Магазин</b><small>Вкусняшки и игрушки</small></span><em>›</em></button><button class="quick-card" data-tab="room"><span class="quick-icon">🏡</span><span><b>Комната</b><small>Уют для котика</small></span><em>›</em></button></section>
+    <section class="daily-card"><div class="daily-icon">🎀</div><div><b>Маленькая забота</b><p id="dailyText">Погладь котика — ему будет приятно!</p></div><button id="dailyBtn">Забота</button></section>
+    <nav class="bottom-nav"><button class="nav-item active" data-tab="home"><span>🏠</span>Домой</button><button class="nav-item" data-tab="shop"><span>🛍️</span>Магазин</button><button class="nav-item" data-tab="room"><span>🪴</span>Комната</button><button class="nav-item" data-tab="profile"><span>🐾</span>Профиль</button></nav>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
+<script src="app.js"></script>
+</body></html>
