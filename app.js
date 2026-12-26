@@ -66,14 +66,16 @@
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
   function applyOffline() {
     state.offlineEarned = 0;
-    const mins = Math.max(0, Math.min(720, (Date.now() - (state.last || Date.now())) / 60000));
+    const elapsed = Math.max(0, Math.min(720 * 60000, Date.now() - (state.last || Date.now())));
+    const mins = elapsed / 60000;
+    const ticks = Math.floor(elapsed / 15000);
     if (mins > 0.1) {
       const earned = round(incomePerSecond() * mins * 60);
       state.coins += earned; state.totalEarned += earned;
-      state.hunger = clamp(state.hunger - mins * (state.itemLevels.auto ? 0.055 : 0.12));
-      state.happy = clamp(state.happy - mins * 0.07);
-      state.energy = clamp(state.energy - mins * 0.045);
-      state.clean = clamp(state.clean - mins * 0.045);
+      state.hunger = clamp(state.hunger - ticks * (state.itemLevels.auto ? 0.65 : 1.0));
+      state.happy = clamp(state.happy - ticks * 0.55);
+      state.energy = clamp(state.energy - ticks * 0.45);
+      state.clean = clamp(state.clean - ticks * 0.6);
       state.offlineEarned = earned;
       state.offlineMinutes = round(mins);
     }
@@ -109,7 +111,6 @@
     $('rebirthValue').textContent = state.rebirths;
     setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
     updateMood();
-    $('dailyText').textContent = state.careDone && state.careDay === new Date().toDateString() ? 'Ты уже позаботилась о котике сегодня ♡' : 'Погладь котика и получи ежедневный бонус!';
   }
   function setStat(k,v) { $(k+'Val').textContent = Math.round(v)+'%'; $(k+'Bar').style.width = v+'%'; }
   function updateMood() {
@@ -150,11 +151,22 @@
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
   }
   document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => act(b.dataset.action)));
-  $('petImage').addEventListener('click', () => act('click'));
-  $('petImage').addEventListener('contextmenu', e => e.preventDefault());
-  $('petImage').addEventListener('dragstart', e => e.preventDefault());
-  $('petImage').setAttribute('draggable','false');
-  $('petImage').style.cursor='pointer';
+  const petSurface = $('petWrap');
+  const petImage = $('petImage');
+  let suppressPetClickUntil = 0;
+  petSurface.addEventListener('click', () => {
+    if (Date.now() < suppressPetClickUntil) return;
+    act('click');
+  });
+  petSurface.addEventListener('touchstart', e => { e.preventDefault(); }, {passive:false});
+  petSurface.addEventListener('touchend', e => {
+    e.preventDefault();
+    suppressPetClickUntil = Date.now() + 600;
+    act('click');
+  }, {passive:false});
+  ['contextmenu','dragstart','selectstart'].forEach(type => petSurface.addEventListener(type, e => e.preventDefault()));
+  petImage.setAttribute('draggable','false');
+  petImage.setAttribute('aria-label','Нажми, чтобы получить монетки');
   function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); }
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
@@ -231,13 +243,11 @@
     if(state.careDone)return toast('Ты уже позаботилась о котике сегодня ♡');
     state.careDone=true;state.coins+=Math.floor(35+state.rebirths*15);state.happy=clamp(state.happy+10);gainXP(15);save();render();toast('Ежедневная забота: бонус получен 🪙');
   }
-  $('dailyBtn').onclick=daily;
   document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.tab));
     if(b.dataset.tab==='shop')shop(); if(b.dataset.tab==='room')room(); if(b.dataset.tab==='profile')profile();
     if(b.dataset.tab==='rebirth')bedShop();
   }));
-  $('rebirthQuick').onclick=bedShop;
   setInterval(()=>{
     const earned = incomePerSecond();
     state.coins += earned; state.totalEarned += earned;
@@ -247,7 +257,7 @@
     state.hunger=clamp(state.hunger-(state.itemLevels.auto?0.65:1.0));
     state.happy=clamp(state.happy-0.55); state.energy=clamp(state.energy-0.45); state.clean=clamp(state.clean-0.6);
     save(); render();
-  },60000);
+  },15000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
   window.addEventListener('pagehide',save);
   render();
