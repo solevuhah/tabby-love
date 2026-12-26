@@ -25,28 +25,36 @@
     {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark',onboardingDone:false,needsAt:Date.now()});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
+  function normalizeState(raw) {
+    const s = Object.assign(fresh(), raw || {});
+    s.itemLevels = s.itemLevels || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
+    s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
+    s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
+    s.incomeLevel = Number(s.incomeLevel) || 0; s.clickLevel = Number(s.clickLevel) || 0;
+    s.ownerGender = s.ownerGender === 'male' ? 'male' : 'female';
+    s.catSkin = images[s.catSkin] ? s.catSkin : 'normal';
+    s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
+    s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
+    s.theme = 'dark'; return s;
+  }
   function load() {
-    try {
-      const old = JSON.parse(localStorage.getItem(KEY));
-      if (!old) return fresh();
-      const s = Object.assign(fresh(), old);
-      s.itemLevels = s.itemLevels || {};
-      s.owned = Array.isArray(s.owned) ? s.owned : [];
-      s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
-      s.rebirths = Number(s.rebirths) || 0;
-      s.bedTier = Number(s.bedTier) || 0;
-      s.incomeLevel = Number(s.incomeLevel) || 0;
-      s.clickLevel = Number(s.clickLevel) || 0;
-      s.theme = 'dark';
-      return s;
-    } catch (e) { return fresh(); }
+    try { const old = JSON.parse(localStorage.getItem(KEY)); return old ? normalizeState(old) : fresh(); }
+    catch (e) { return fresh(); }
   }
   let state = load();
+  let cloudReady = false, cloudTimer = null, lastCloudWrite = 0;
+  function queueCloudSave() {
+    const cloud = tg && tg.CloudStorage;
+    if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
+    const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
+    cloudTimer = setTimeout(() => { cloudTimer = null; lastCloudWrite = Date.now(); cloud.setItem(KEY, JSON.stringify(state), () => {}); }, wait);
+  }
   function save() {
     state.last = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Не удалось сохранить игру. Скачай резервную копию в профиле.'); }
+    queueCloudSave();
   }
   const clamp = v => Math.max(0, Math.min(100, v));
   const round = n => Math.floor(n);
@@ -95,8 +103,12 @@
     clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
   }
   function bubble(t) { $('speech').textContent = t; $('speech').classList.add('show'); clearTimeout(bubble.timer); bubble.timer = setTimeout(() => $('speech').classList.remove('show'), 2100); }
+  let emotionUntil = 0;
+  function selectedCatImage() { return images[state.catSkin] || images.normal; }
   function setCat(key, line) {
-    $('petImage').src = images[key] || images.normal;
+    $('petImage').src = images[key] || selectedCatImage();
+    emotionUntil = Date.now() + 1700; clearTimeout(setCat.timer);
+    setCat.timer = setTimeout(() => { $('petImage').src = selectedCatImage(); emotionUntil = 0; }, 1750);
     if (line) bubble(line);
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
@@ -109,6 +121,9 @@
     applyTheme();
     $('coins').textContent = round(state.coins).toLocaleString('ru-RU');
     $('petName').textContent = state.name;
+    $('streakValue').textContent = state.loginStreak || 0;
+    $('ownerMini').textContent = state.ownerName || 'Хозяин';
+    if (Date.now() >= emotionUntil && $('petImage').getAttribute('src') !== selectedCatImage()) $('petImage').src = selectedCatImage();
     $('level').textContent = state.level;
     $('xpText').textContent = round(state.xp) + ' / ' + levelNeed(state.level) + ' опыта';
     $('incomeValue').textContent = incomePerSecond().toFixed(3) + ' 🪙/сек';
@@ -125,7 +140,6 @@
     else if (state.happy < 25) {key='cry';tag='немного грустит';}
     else if (state.happy > 80) {key='happy';tag='счастливый котик ♡';}
     $('moodTag').textContent = tag;
-    if (!document.body.dataset.action) $('petImage').src = images[key];
   }
   function gainXP(n) {
     state.xp += n;
@@ -151,7 +165,7 @@
       state.energy=clamp(state.energy+38); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      gainXP(2 + state.clickLevel); img='excited'; msg='Ты заработала +' + earned + ' монеток!';
+      gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
   }
@@ -230,8 +244,18 @@
     state.last=Date.now(); save(); render(); $('modal').classList.remove('open');
     toast('Новое начало! Постоянный доход увеличен на 25% ✨');
   }
+  function chooseCatSkin() {
+    let html='<h3>Выбери любимую картинку</h3><p class="modal-sub">Все варианты — оригинальные изображения котика.</p><div class="cat-skin-grid">';
+    Object.keys(images).forEach(key=>{ html+='<button class="cat-skin-option '+(state.catSkin===key?'selected':'')+'" data-cat-skin="'+key+'"><img src="'+images[key]+'" alt=""><span>'+({normal:'Обычный',sleep:'Сонный',love:'Влюблённый',tea:'С чаем',sad:'Грустный',surprise:'Удивлённый',cake:'С тортом',happy:'Весёлый',cry:'Плачет',play:'Играет',angry:'Сердитый',paw:'Лапка',lick:'Облизывается',excited:'Радостный'}[key]||key)+'</span></button>'; });
+    html+='</div>'; openModal(html);
+    document.querySelectorAll('[data-cat-skin]').forEach(btn=>btn.onclick=()=>{
+      state.catSkin=btn.dataset.catSkin; emotionUntil=0; clearTimeout(setCat.timer);
+      save(); render(); $('modal').classList.remove('open'); toast('Картинка котика изменена ♡');
+    });
+  }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="importSave">Загрузить резервную копию</button><input type="file" id="importFile" accept="application/json" hidden>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Маленькая карточка твоего друга.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toFixed(3)+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><button class="primary-btn" id="exportSave">Скачать резервную копию</button><button class="primary-btn" id="importSave">Загрузить резервную копию</button><input type="file" id="importFile" accept="application/json" hidden>');
+    $('chooseCatSkin').onclick=chooseCatSkin;
     $('exportSave').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tabby-love-save.json';a.click();URL.revokeObjectURL(a.href);};
     $('importSave').onclick=()=>$('importFile').click();
     $('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||typeof data!=='object'||!('level'in data)||!('coins'in data))throw new Error('bad save');state=Object.assign(fresh(),data);state.itemLevels=state.itemLevels||{};save();render();profile();toast('Сохранение загружено!');}catch(err){toast('Не удалось прочитать файл сохранения');}};reader.readAsText(file);};
@@ -258,12 +282,16 @@
     form.onsubmit = e => {
       e.preventDefault();
       const value = $('introName').value.trim().slice(0,18);
+      const owner = $('ownerNameInput').value.trim().slice(0,18);
       if (!value) { $('introName').focus(); return; }
-      state.name = value; state.onboardingDone = true;
+      if (!owner) { $('ownerNameInput').focus(); return; }
+      state.name = value; state.ownerName = owner;
+      state.ownerGender = document.querySelector('input[name="ownerGender"]:checked')?.value || 'female';
+      state.onboardingDone = true;
       state.hunger = 100; state.happy = 100; state.energy = 100; state.clean = 100;
       state.last = Date.now(); state.needsAt = Date.now();
       save(); render(); layer.classList.remove('open');
-      toast('Теперь '+value+' — твой маленький друг ♡');
+      toast('Теперь '+value+' и '+owner+' — одна команда ♡');
     };
   }
   $('renameBtn').onclick=rename;
@@ -278,6 +306,35 @@
     if(b.dataset.tab==='shop')shop(); if(b.dataset.tab==='room')room(); if(b.dataset.tab==='profile')profile();
     if(b.dataset.tab==='rebirth')bedShop();
   }));
+  function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function updateLoginStreak() {
+    const key = dateKey(new Date());
+    if (state.streakDate !== key) {
+      if (state.streakDate) {
+        const previous = new Date(state.streakDate+'T00:00:00'), current = new Date(key+'T00:00:00');
+        const gap = Math.round((current-previous)/86400000);
+        state.loginStreak = gap === 1 ? state.loginStreak + 1 : 1;
+      } else state.loginStreak = 1;
+      state.streakDate = key; state.streakBest = Math.max(state.streakBest || 0, state.loginStreak);
+      save();
+    }
+  }
+  function startCloudSync() {
+    const cloud = tg && tg.CloudStorage;
+    const finish = () => { cloudReady = true; updateLoginStreak(); render(); startIntro(); save(); };
+    if (!cloud || !cloud.getItem) { finish(); return; }
+    cloud.getItem(KEY, (err, value) => {
+      if (!err && value) {
+        try {
+          const remote = JSON.parse(value);
+          if (remote && typeof remote === 'object' && Number.isFinite(Number(remote.level))) {
+            state = normalizeState(remote); applyOffline();
+          }
+        } catch (e) { /* keep local save */ }
+      }
+      finish();
+    });
+  }
   setInterval(()=>{
     const earned = incomePerSecond();
     state.coins += earned; state.totalEarned += earned;
@@ -294,5 +351,5 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
   window.addEventListener('pagehide',save);
   render();
-  startIntro();
+  startCloudSync();
 })();
