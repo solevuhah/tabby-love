@@ -330,6 +330,13 @@
     const scene=$('scene'); if(!scene)return;
     const eq=state.decorEquipped||{};
     scene.dataset.wallpaper=eq.wallpaper||'';
+    const wallpaperBackground={
+      wallpaper_pink:'linear-gradient(180deg,#f3cbdc 0%,#f9e4ed 66%,#e8bfd2 67%,#c995b1 100%)',
+      wallpaper_sky:'linear-gradient(180deg,#b9d5e2 0%,#e3eaf0 66%,#c4d6df 67%,#9eb7c7 100%)',
+      wallpaper_lilac:'linear-gradient(180deg,#c8b8d8 0%,#eadbed 66%,#cdb6d4 67%,#a88eaf 100%)'
+    };
+    if(wallpaperBackground[eq.wallpaper]) scene.style.setProperty('background',wallpaperBackground[eq.wallpaper],'important');
+    else scene.style.removeProperty('background');
     ['sofa','tv','rug','painting','litter','plant','shelf'].forEach(type=>{
       const el=scene.querySelector(type==='sofa'?'.room-sofa':type==='tv'?'.decor-tv':'.decor-'+type);
       if(el)el.hidden=!eq[type] || !state.decorOwned.includes(eq[type]);
