@@ -956,3 +956,30 @@ body.room-editor-open{overflow:hidden!important;overscroll-behavior:none}
 .intro-step .text-input{margin:3px 0 8px}
 .intro-name-form .gender-choice{margin:8px 0 12px}
 #introStepNext{margin-top:12px}
+
+
+/* Match the room editor canvas to the exact home-room footprint and proportions. */
+.room-editor-stage>.scene{
+  width:min(calc(100% - 32px),452px)!important;
+  max-width:452px!important;
+  height:190px!important;
+  min-height:190px!important;
+  max-height:190px!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+}
+
+/* Visible reward indicator when all four care stats are at least 80%. */
+.care-bonus-note{
+  margin:6px 0 5px;
+  padding:6px 9px;
+  border:1px solid #80556f;
+  border-radius:10px;
+  background:#2b1d2a;
+  color:#ffd0e3;
+  font-size:10px;
+  line-height:1.35;
+  font-weight:900;
+  text-align:center;
+}
+.care-bonus-note[hidden]{display:none!important}
