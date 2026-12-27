@@ -858,3 +858,7 @@ body[data-theme="amoled"] .scene{
 .room-stock-btn{margin:12px 0 4px;width:100%;background:#8c657d!important}.room-editor{margin-top:14px}.decor-store{max-height:none}.room-editor small{display:block;line-height:1.35;color:#806b7b}
 
 .room-stock-btn{width:100%;margin-top:4px;background:#8c657d!important;color:white;border:0;border-radius:9px;padding:7px}
+
+/* Care controls stay visible and clickable on mobile. */
+.room-card .actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:4!important;min-height:64px!important}
+.room-card .actions button{display:flex!important;visibility:visible!important;opacity:1!important;min-height:58px!important;pointer-events:auto!important}
