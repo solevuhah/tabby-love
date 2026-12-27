@@ -49,6 +49,14 @@
     } catch (e) { return fresh(); }
   }
   let state = load();
+  const COOP_API_URL = document.querySelector('meta[name="tabby-worker-api"]')?.content.trim() || '';
+  const COOP_PENDING_KEY = 'tabby-love-coop-pending-v1';
+  const COOP_PERSONAL_KEY = 'tabby-love-coop-personal-v1';
+  let activeCoop = null;
+  let personalCoopState = null;
+  let pendingCoopInviteToken = localStorage.getItem(COOP_PENDING_KEY) || '';
+  let coopSaveTimer = null, coopSaveInFlight = false, coopSavePending = false;
+  let coopSyncTimer = null, coopSyncInFlight = false, coopLastErrorAt = 0;
   // Облачные сохранения хранятся в Telegram CloudStorage, без внешнего сервера.
   const CLOUD_META_KEY = 'tabby_love_meta_v1';
   const CLOUD_CHUNK_PREFIX = 'tabby_love_save_v1_';
@@ -154,8 +162,274 @@
     }
   }
 
+  function coopSharedSnapshot(source = state) {
+    const keys = [
+      'name','coins','level','xp','hunger','happy','energy','clean','last','needsAt',
+      'inventory','owned','itemLevels','decorOwned','decorEquipped','decorRoomClearedV3',
+      'visits','careDay','careDone','rebirths','bedTier','incomeLevel','clickLevel',
+      'totalEarned','totalClicks','catGender','catSkin','decorLayout','petScale'
+    ];
+    const snapshot = {};
+    keys.forEach(key => {
+      if (source[key] !== undefined) snapshot[key] = JSON.parse(JSON.stringify(source[key]));
+    });
+    return snapshot;
+  }
+
+  function coopApi(action, extra = {}) {
+    if (!COOP_API_URL || !COOP_API_URL.startsWith('https://')) {
+      return Promise.reject(Object.assign(new Error('COOP_API_NOT_CONFIGURED'), { code: 'COOP_API_NOT_CONFIGURED' }));
+    }
+    if (!tg?.initData) {
+      return Promise.reject(Object.assign(new Error('TELEGRAM_REQUIRED'), { code: 'TELEGRAM_REQUIRED' }));
+    }
+    return fetch(COOP_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action, initData: tg.initData,
+        displayName: state.ownerName || tg.initDataUnsafe?.user?.first_name || 'Игрок',
+        ...extra
+      })
+    }).then(async response => {
+      let result = {};
+      try { result = await response.json(); } catch {}
+      if (!response.ok || !result.ok) {
+        const error = new Error(result.error || ('HTTP_' + response.status));
+        error.code = result.error || ('HTTP_' + response.status);
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    });
+  }
+
+  function applyCoopSave(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    const personal = state;
+    state = normalizeState({
+      ...personal, ...saved,
+      theme: personal.theme, lang: personal.lang,
+      ownerName: personal.ownerName, ownerGender: personal.ownerGender,
+      loginStreak: personal.loginStreak, streakBest: personal.streakBest,
+      streakDate: personal.streakDate
+    });
+  }
+
+  function activateCoopSession(session) {
+    if (!session || !session.sessionId) return;
+    if (!activeCoop) {
+      personalCoopState = JSON.parse(JSON.stringify(state));
+      try { localStorage.setItem(COOP_PERSONAL_KEY, JSON.stringify(personalCoopState)); } catch {}
+    }
+    activeCoop = {
+      sessionId: session.sessionId,
+      partnerName: session.partnerName || 'Игрок',
+      startedAt: Number(session.startedAt) || Date.now(),
+      updatedAt: Number(session.updatedAt) || 0,
+      baseSave: session.save ? JSON.parse(JSON.stringify(session.save)) : {},
+      isTickOwner: !!session.isTickOwner
+    };
+    if (session.save) applyCoopSave(session.save);
+    pendingCoopInviteToken = '';
+    localStorage.removeItem(COOP_PENDING_KEY);
+    render();
+  }
+
+  function renderCoopStatus() {
+    const el = $('coopStatus');
+    if (!el) return;
+    if (!activeCoop) { el.hidden = true; el.textContent = ''; return; }
+    const elapsed = Math.max(0, Date.now() - activeCoop.startedAt);
+    const days = Math.floor(elapsed / 86400000);
+    const hours = Math.floor((elapsed % 86400000) / 3600000);
+    const minutes = Math.floor((elapsed % 3600000) / 60000);
+    const duration = days ? days + ' дн. ' + hours + ' ч.' : hours ? hours + ' ч. ' + minutes + ' мин.' : minutes + ' мин.';
+    el.hidden = false;
+    el.textContent = '🤝 Вы выращиваете питомца с ' + activeCoop.partnerName + ' · вместе ' + duration;
+  }
+
+  function queueCoopSave() {
+    if (!activeCoop) return;
+    coopSavePending = true;
+    if (coopSaveTimer) return;
+    coopSaveTimer = setTimeout(flushCoopSave, 1100);
+  }
+
+  async function flushCoopSave() {
+    coopSaveTimer = null;
+    if (!activeCoop || coopSaveInFlight || !coopSavePending) return;
+    coopSaveInFlight = true;
+    coopSavePending = false;
+    const sessionId = activeCoop.sessionId;
+    try {
+      const result = await coopApi('coop_save', {
+        sessionId,
+        baseData: activeCoop.baseSave || {},
+        data: coopSharedSnapshot()
+      });
+      if (activeCoop && activeCoop.sessionId === sessionId) {
+        if (result.save) {
+          activeCoop.baseSave = JSON.parse(JSON.stringify(result.save));
+          applyCoopSave(result.save);
+        }
+        activeCoop.updatedAt = Math.max(activeCoop.updatedAt, Number(result.updatedAt) || Date.now());
+      }
+    } catch (error) {
+      if (error.code === 'COOP_SESSION_ENDED') endCoopLocally(true);
+      else { coopSavePending = true; console.warn('Co-op save failed:', error); }
+    } finally {
+      coopSaveInFlight = false;
+      if (coopSavePending && activeCoop && !coopSaveTimer) coopSaveTimer = setTimeout(flushCoopSave, 1500);
+    }
+  }
+
+  function endCoopLocally(showMessage = false) {
+    if (coopSaveTimer) clearTimeout(coopSaveTimer);
+    coopSaveTimer = null;
+    coopSavePending = false;
+    activeCoop = null;
+    coopSaveInFlight = false;
+    if (personalCoopState) state = normalizeState(personalCoopState);
+    personalCoopState = null;
+    pendingCoopInviteToken = '';
+    localStorage.removeItem(COOP_PERSONAL_KEY);
+    localStorage.removeItem(COOP_PENDING_KEY);
+    render();
+    save();
+    if (showMessage) toast('Совместная игра завершилась. Твой личный питомец снова с тобой ♡');
+  }
+
+  async function syncCoopStatus() {
+    if (!COOP_API_URL || coopSyncInFlight) return;
+    coopSyncInFlight = true;
+    try {
+      const result = await coopApi('coop_status');
+      const session = result.session;
+      if (!session) {
+        if (activeCoop) endCoopLocally(true);
+        return;
+      }
+      if (!activeCoop || activeCoop.sessionId !== session.sessionId) {
+        activateCoopSession(session);
+        toast('Вы теперь вместе выращиваете одного питомца! ♡');
+        return;
+      }
+      activeCoop.partnerName = session.partnerName || activeCoop.partnerName;
+      activeCoop.isTickOwner = !!session.isTickOwner;
+      if (Number(session.updatedAt) > Number(activeCoop.updatedAt) && !coopSavePending && !coopSaveInFlight) {
+        applyCoopSave(session.save);
+        activeCoop.baseSave = session.save ? JSON.parse(JSON.stringify(session.save)) : {};
+        activeCoop.updatedAt = Number(session.updatedAt);
+        render();
+      }
+      renderCoopStatus();
+    } catch (error) {
+      const now = Date.now();
+      if (now - coopLastErrorAt > 30000) {
+        coopLastErrorAt = now;
+        console.warn('Co-op status unavailable:', error);
+      }
+    } finally {
+      coopSyncInFlight = false;
+    }
+  }
+
+  function coopLaunchToken() {
+    const fromTelegram = tg?.initDataUnsafe?.start_param || '';
+    const fromUrl = new URLSearchParams(window.location.search).get('tgWebAppStartParam') || '';
+    const match = String(fromTelegram || fromUrl).match(/^coop_([a-f0-9]{36})$/i);
+    return match ? match[1] : '';
+  }
+
+  async function acceptCoopInvite(token) {
+    try {
+      const result = await coopApi('coop_accept_invite', { token });
+      $('modal').classList.remove('open');
+      activateCoopSession(result.session);
+      toast('Общий питомец создан! Теперь вы заботитесь о нём вдвоём 🐾');
+    } catch (error) {
+      toast(error.code === 'PLAYER_ALREADY_IN_COOP'
+        ? 'Один из игроков уже состоит в совместной игре.'
+        : 'Не удалось принять приглашение. Возможно, срок ссылки истёк.');
+    }
+  }
+
+  async function startCoopSystem() {
+    if (!COOP_API_URL) {
+      if (coopLaunchToken()) toast('Совместная игра ещё не подключена к серверу.');
+      return;
+    }
+    await syncCoopStatus();
+    const token = coopLaunchToken();
+    if (token && !activeCoop) {
+      try {
+        const preview = await coopApi('coop_preview_invite', { token });
+        openModal(
+          '<h3>🐾 Совместный питомец</h3>' +
+          '<p class="modal-sub">Игрок <b>' + escapeHtml(preview.inviterName) + '</b> приглашает тебя выращивать одного питомца вместе. У вас будет общий прогресс и общие монетки.</p>' +
+          '<button class="primary-btn" id="acceptCoopInvite">Принять приглашение ♡</button>' +
+          '<button class="upgrade-buy" id="declineCoopInvite">Не сейчас</button>'
+        );
+        $('acceptCoopInvite').onclick = () => acceptCoopInvite(token);
+        $('declineCoopInvite').onclick = () => $('modal').classList.remove('open');
+      } catch (error) { toast('Приглашение недействительно или уже использовано.'); }
+    }
+    if (!coopSyncTimer) coopSyncTimer = setInterval(syncCoopStatus, 3000);
+  }
+
+  function shareCoopInvite(token) {
+    const link = 'https://t.me/KittyForAngelina_bot/tabbylove?startapp=coop_' + encodeURIComponent(token);
+    const message = 'Давай вместе выращивать одного питомца в Tabby Love! 🐾';
+    const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(message);
+    if (tg?.openTelegramLink) tg.openTelegramLink(share);
+    else window.open(share, '_blank');
+  }
+
+  async function inviteCoop() {
+    if (activeCoop) return toast('Вы уже вместе выращиваете питомца ♡');
+    if (!COOP_API_URL) return toast('Совместная игра пока не подключена к серверу.');
+    if (pendingCoopInviteToken) return shareCoopInvite(pendingCoopInviteToken);
+    try {
+      const result = await coopApi('coop_create_invite', { data: coopSharedSnapshot() });
+      pendingCoopInviteToken = result.token;
+      localStorage.setItem(COOP_PENDING_KEY, pendingCoopInviteToken);
+      shareCoopInvite(pendingCoopInviteToken);
+      settingsMenu();
+      toast('Ссылка-приглашение готова. Ждём второго игрока ♡');
+    } catch (error) {
+      toast(error.code === 'ALREADY_IN_COOP' ? 'Ты уже состоишь в совместной игре.' : 'Не удалось создать приглашение. Открой игру через Telegram.');
+    }
+  }
+
+  function confirmLeaveCoop() {
+    if (!activeCoop) return;
+    openModal(
+      '<h3>Покинуть совместную игру?</h3>' +
+      '<p class="modal-sub">Общий питомец, монетки и весь прогресс вашей пары будут удалены для обоих. У каждого вернётся его личный питомец.</p>' +
+      '<div class="quick-row"><button class="upgrade-buy" id="cancelLeaveCoop">Остаться</button><button class="primary-btn" id="confirmLeaveCoop">Покинуть</button></div>'
+    );
+    $('cancelLeaveCoop').onclick = settingsMenu;
+    $('confirmLeaveCoop').onclick = async () => {
+      $('confirmLeaveCoop').disabled = true;
+      try {
+        await coopApi('coop_leave');
+        $('modal').classList.remove('open');
+        endCoopLocally(false);
+        toast('Ты покинул(а) совместную игру. Можно начать заново ♡');
+      } catch (error) {
+        $('confirmLeaveCoop').disabled = false;
+        toast('Не удалось выйти. Проверь соединение и попробуй ещё раз.');
+      }
+    };
+  }
+
   function save() {
     state.last = Date.now();
+    if (activeCoop) {
+      queueCoopSave();
+      return;
+    }
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Не удалось сохранить игру на этом устройстве.'); }
     queueCloudSave();
