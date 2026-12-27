@@ -454,6 +454,9 @@
           // Сервер сообщил о новом общем сбросе: игнорируем локальные копии,
           // даже если их last позже resetAt из-за старого клиента.
           state = fresh();
+          // Фиксируем поколение сразу: если первая облачная запись не пройдёт,
+          // следующий запуск продолжит с локального свежего состояния, а не сбросит снова.
+          try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
         } else if (result.save && validSave(result.save)) {
           // Cloudflare D1 — источник истины для телефона и Telegram Web.
           state = normalizeState(result.save);
