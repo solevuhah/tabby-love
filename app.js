@@ -25,7 +25,7 @@
     {name:'Космическая лежанка',emoji:'🌙',price:4500000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:40000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
     s.itemLevels = s.itemLevels || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
@@ -34,6 +34,7 @@
     s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
     s.incomeLevel = Number(s.incomeLevel) || 0; s.clickLevel = Number(s.clickLevel) || 0;
     s.ownerGender = s.ownerGender === 'male' ? 'male' : 'female';
+    s.catGender = s.catGender === 'female' ? 'female' : 'male';
     s.catSkin = images[s.catSkin] ? s.catSkin : 'normal';
     s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
     s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
@@ -434,8 +435,12 @@
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function rename() {
-    openModal('<h3>💬 Как назовём котика?</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><button class="primary-btn" id="saveName">💗 Сохранить имя</button>');
-    $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
+    const en=state.lang==='en';
+    openModal('<h3>✏️ '+(en?'Names & characters':'Имена и персонажи')+'</h3><p class="modal-sub">'+(en?'Edit the names and gender of your cat and character.':'Измени имя и пол котика, а также имя и пол своего персонажа.')+'</p>'+
+      '<section class="settings-section"><h4>🐱 '+(en?'Your cat':'Твой котик')+'</h4><label class="form-label" for="nameInput">'+(en?'Cat name':'Имя котика')+'</label><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><div class="gender-choice"><label><input type="radio" name="catGender" value="male" '+(state.catGender==='male'?'checked':'')+'> '+(en?'Male':'Мальчик')+'</label><label><input type="radio" name="catGender" value="female" '+(state.catGender==='female'?'checked':'')+'> '+(en?'Female':'Девочка')+'</label></div></section>'+
+      '<section class="settings-section"><h4>👤 '+(en?'Your character':'Твой персонаж')+'</h4><label class="form-label" for="ownerNameEdit">'+(en?'Character name':'Имя персонажа')+'</label><input id="ownerNameEdit" maxlength="18" value="'+escapeHtml(state.ownerName||'')+'" class="text-input"><div class="gender-choice"><label><input type="radio" name="ownerGenderEdit" value="female" '+(state.ownerGender==='female'?'checked':'')+'> '+(en?'Female':'Женский род')+'</label><label><input type="radio" name="ownerGenderEdit" value="male" '+(state.ownerGender==='male'?'checked':'')+'> '+(en?'Male':'Мужской род')+'</label></div></section>'+
+      '<button class="primary-btn" id="saveName">💗 '+(en?'Save changes':'Сохранить изменения')+'</button>');
+    $('saveName').onclick=()=>{const catName=$('nameInput').value.trim(),owner=$('ownerNameEdit').value.trim();if(!catName||!owner)return toast(en?'Enter both names':'Заполни оба имени');state.name=catName;state.ownerName=owner;state.catGender=document.querySelector('input[name="catGender"]:checked')?.value||'male';state.ownerGender=document.querySelector('input[name="ownerGenderEdit"]:checked')?.value||'female';save();render();$('modal').classList.remove('open');toast(en?'Changes saved ♡':'Изменения сохранены ♡');};
   }
   function startIntro() {
     if (state.onboardingDone && state.ownerName) return;
