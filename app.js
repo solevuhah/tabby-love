@@ -406,6 +406,17 @@
   }
   function setCloudStatus(message) {}
   function finishGame() {
+    // Если в сохранении уже есть прогресс, не запускаем знакомство с котиком повторно.
+    const hasExistingProgress =
+      Number(state.coins) > 120 || Number(state.level) > 1 || Number(state.xp) > 0 ||
+      Number(state.totalEarned) > 0 || Number(state.totalClicks) > 0 ||
+      (Array.isArray(state.owned) && state.owned.length > 0) ||
+      Number(state.rebirths) > 0 || Number(state.visits) > 0 ||
+      !!state.ownerName || (state.name && state.name !== 'Пончик');
+    if (hasExistingProgress && (!state.onboardingDone || !state.ownerName)) {
+      state.onboardingDone = true;
+      if (!state.ownerName) state.ownerName = 'Хозяин';
+    }
     gameReady = true;
     applyOffline();
     updateLoginStreak();
