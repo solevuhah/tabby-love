@@ -983,3 +983,128 @@ body.room-editor-open{overflow:hidden!important;overscroll-behavior:none}
   text-align:center;
 }
 .care-bonus-note[hidden]{display:none!important}
+
+
+/* One responsive room canvas shared by the home screen and room editor.
+   The scene always keeps the same 9:5 proportions; furniture dimensions use
+   container units so every object scales with the room instead of the phone. */
+.scene{
+  container-type:inline-size!important;
+  width:min(100%,480px,max(220px,calc((100dvh - 360px) * 1.8)))!important;
+  max-width:480px!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:9 / 5!important;
+  flex:0 0 auto!important;
+  margin:6px auto!important;
+}
+.room-editor-stage>.scene{
+  width:min(calc(100vw - 54px),480px,max(220px,calc((100dvh - 360px) * 1.8)))!important;
+  max-width:480px!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:9 / 5!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+}
+.scene>.window{
+  left:4cqw!important;right:auto!important;top:4cqw!important;bottom:auto!important;
+  width:22cqw!important;height:19cqw!important;
+  border-width:1.5cqw!important;border-radius:2.5cqw!important;
+  padding-top:2cqw!important;font-size:4cqw!important;
+}
+.scene>.window:before{height:1cqw!important}
+.scene>.pet-wrap{
+  width:44cqw!important;height:46cqw!important;
+  max-width:none!important;max-height:90%!important;
+  bottom:1.5cqw!important;
+}
+.scene>.pet-wrap #speech,
+.scene #speech.speech{
+  top:2.4cqw!important;right:2.4cqw!important;
+  max-width:52%!important;
+  padding:2cqw 2.8cqw!important;
+  font-size:2.8cqw!important;
+  border-radius:3cqw!important;
+}
+.scene>.scene-tag{
+  top:2.5cqw!important;bottom:auto!important;
+  padding:1.2cqw 2.4cqw!important;
+  border-radius:5cqw!important;font-size:2.6cqw!important;
+}
+.scene>.room-sofa{
+  width:35cqw!important;height:21cqw!important;
+  left:6%!important;bottom:13%!important;
+  transform:none!important;
+}
+.scene>.room-sofa:before{
+  left:-5cqw!important;right:-5cqw!important;bottom:-2cqw!important;
+  height:5cqw!important;
+}
+.scene>.room-sofa .sofa-back{
+  left:8%!important;right:8%!important;top:4%!important;height:60%!important;
+  border-width:.9cqw!important;border-radius:4cqw 4cqw 2cqw 2cqw!important;
+}
+.scene>.room-sofa .sofa-seat{
+  left:3.5%!important;right:3.5%!important;top:47%!important;height:32%!important;
+  border-width:.9cqw!important;border-radius:2.5cqw!important;
+}
+.scene>.room-sofa .sofa-arm{
+  top:36%!important;width:15%!important;height:45%!important;
+  border-width:.9cqw!important;border-radius:2.5cqw!important;
+}
+.scene>.room-sofa .sofa-leg{
+  bottom:0!important;width:4.3%!important;height:17.5%!important;
+}
+.scene>.decor-tv{
+  width:23cqw!important;height:16cqw!important;
+  border-width:1.5cqw!important;border-radius:2.7cqw!important;
+  right:8%!important;bottom:25%!important;
+}
+.scene>.decor-tv:before{
+  left:22%!important;right:22%!important;bottom:-24%!important;height:20%!important;
+  border-bottom-width:1.2cqw!important;border-left-width:.9cqw!important;border-right-width:.9cqw!important;
+}
+.scene>.decor-tv-table{
+  width:29cqw!important;height:4cqw!important;
+  right:5%!important;bottom:13%!important;border-radius:1.2cqw!important;
+}
+.scene>.decor-tv-table:before{
+  left:12%!important;right:12%!important;top:75%!important;height:190%!important;
+  border-left-width:1.5cqw!important;border-right-width:1.5cqw!important;
+}
+.scene>.decor-tv-table:after{left:-4%!important;right:-4%!important;height:45%!important;border-radius:1cqw!important}
+.scene>.decor-rug{height:7.5cqw!important}
+.scene>.decor-painting{
+  width:14cqw!important;height:17cqw!important;
+  border-width:1.3cqw!important;border-radius:1.8cqw!important;
+}
+.scene>.decor-painting:after{
+  top:25%!important;font-size:6cqw!important;inset:25% 0 0!important;
+}
+.scene>.decor-litter{
+  width:16cqw!important;height:7.2cqw!important;
+  border-width:1cqw!important;border-top-width:1.6cqw!important;
+  border-radius:2.2cqw!important;
+}
+.scene>.decor-litter:after{
+  left:18%!important;right:18%!important;top:-38%!important;height:34%!important;
+}
+.scene>.decor-plant{width:8.5cqw!important;height:13cqw!important}
+.scene>.decor-plant[data-style="plant_tall"]{
+  width:13cqw!important;height:23cqw!important;
+  right:3%!important;bottom:8%!important;
+}
+.scene>.decor-shelf{width:21cqw!important;height:7cqw!important}
+.scene>.decor-shelf:before{
+  left:12%!important;bottom:20%!important;width:18%!important;height:72%!important;
+  border-radius:.8cqw!important;
+  box-shadow:4.5cqw -.5cqw #b7cbd8,9cqw .3cqw #d7b99e!important;
+}
+.scene>.floor{border-top-width:1.4cqw!important}
+.scene>.sun-glow{
+  width:48cqw!important;height:48cqw!important;
+  left:26cqw!important;top:7cqw!important;
+}
