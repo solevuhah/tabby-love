@@ -588,12 +588,19 @@
     decayNeeds(elapsed, document.visibilityState === 'hidden');
     save(); render();
   },1000);
+  let appWasHidden=false;
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState === 'hidden') {
-      save();
-      queueCloudSave({ immediate: true });
+      appWasHidden=true; save(); queueCloudSave({ immediate: true });
+    } else if(appWasHidden) {
+      appWasHidden=false;
+      const now=Date.now(), elapsed=Math.max(0,now-(state.needsAt||now));
+      if(elapsed>1000){decayNeeds(elapsed,true);state.needsAt=now;save();render();}
     }
   });
+  if(tg && typeof tg.onEvent==='function'){
+    try{tg.onEvent('activated',()=>{window.location.reload();});}catch(e){}
+  }
   window.addEventListener('pagehide',()=>{
     save();
     queueCloudSave({ immediate: true });
