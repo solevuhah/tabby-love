@@ -206,7 +206,7 @@
     el.textContent = t; el.classList.add('show');
     clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
   }
-  function bubble(t) { $('speech').textContent = t; $('speech').classList.add('show'); clearTimeout(bubble.timer); bubble.timer = setTimeout(() => $('speech').classList.remove('show'), 2100); }
+  function bubble(t) { const speech = $('speech'); const scene = $('scene'); if (speech && scene && speech.parentElement !== scene) scene.appendChild(speech); speech.textContent = t; speech.classList.add('show'); clearTimeout(bubble.timer); bubble.timer = setTimeout(() => $('speech').classList.remove('show'), 2100); }
   let emotionUntil = 0;
   function selectedCatImage() { return images[state.catSkin] || images.normal; }
   function setCat(key, line) {
