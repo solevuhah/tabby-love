@@ -135,23 +135,76 @@ function validCoopSave(value) {
 }
 
 
+function coopLevelNeed(level) {
+  return Math.floor(120 * Math.pow(1.38, Math.max(0, level - 1)));
+}
+
+function coopTotalXp(save) {
+  const level = Math.max(1, Math.min(500, Math.floor(Number(save?.level) || 1)));
+  let total = Math.max(0, Math.min(1e15, Number(save?.xp) || 0));
+  for (let currentLevel = 1; currentLevel < level; currentLevel++) {
+    total = Math.min(1e15, total + coopLevelNeed(currentLevel));
+  }
+  return total;
+}
+
+function applyCoopTotalXp(save, total) {
+  let remaining = Math.max(0, Math.min(1e15, Number(total) || 0));
+  let level = 1;
+  while (level < 500) {
+    const required = coopLevelNeed(level);
+    if (!Number.isFinite(required) || remaining < required) break;
+    remaining -= required;
+    level++;
+  }
+  save.level = level;
+  save.xp = remaining;
+}
+
 function mergeCoopSaves(current, base, incoming) {
   const merged = JSON.parse(JSON.stringify(current || {}));
   const before = base && typeof base === "object" ? base : {};
   const next = incoming && typeof incoming === "object" ? incoming : {};
 
+  const currentRebirths = Math.max(0, Number(merged.rebirths) || 0);
+  const baseRebirths = Math.max(0, Number(before.rebirths) || 0);
+  const incomingRebirths = Math.max(0, Number(next.rebirths) || 0);
+  const staleGeneration = currentRebirths > baseRebirths && incomingRebirths <= currentRebirths;
+
+  // A client still working from the pre-rebirth snapshot must not undo the reset
+  // or add old-generation coins/XP back into the new run.
+  if (staleGeneration) return merged;
+
+  const rebirthAdvanced = incomingRebirths > currentRebirths;
   const addNumber = (key, minimum = 0) => {
     const delta = Number(next[key] || 0) - Number(before[key] || 0);
     if (delta) merged[key] = Math.max(minimum, Number(merged[key] || 0) + delta);
   };
-  ["coins", "xp", "totalEarned", "totalClicks", "visits", "incomeLevel", "clickLevel"].forEach(key => addNumber(key));
-  ["hunger", "happy", "energy", "clean"].forEach(key => {
-    const delta = Number(next[key] ?? before[key] ?? 0) - Number(before[key] || 0);
-    if (delta) merged[key] = Math.max(0, Math.min(100, Number(merged[key] || 0) + delta));
-  });
-  ["level", "rebirths", "bedTier"].forEach(key => {
-    if (next[key] !== undefined) merged[key] = Math.max(Number(merged[key] || 0), Number(next[key] || 0));
-  });
+
+  if (rebirthAdvanced) {
+    // Apply a rebirth exactly once. Unlike ordinary progress, level, XP and coins
+    // intentionally move backwards when the shared pet is reborn.
+    merged.rebirths = incomingRebirths;
+    merged.level = Math.max(1, Math.floor(Number(next.level) || 1));
+    merged.xp = Math.max(0, Number(next.xp) || 0);
+    merged.coins = Math.max(0, Number(next.coins) || 0);
+    ["hunger", "happy", "energy", "clean"].forEach(key => {
+      if (next[key] !== undefined) merged[key] = Math.max(0, Math.min(100, Number(next[key]) || 0));
+    });
+    ["totalEarned", "totalClicks", "visits", "incomeLevel", "clickLevel"].forEach(key => addNumber(key));
+  } else {
+    ["coins", "totalEarned", "totalClicks", "visits", "incomeLevel", "clickLevel"].forEach(key => addNumber(key));
+    const xpDelta = coopTotalXp(next) - coopTotalXp(before);
+    if (xpDelta) applyCoopTotalXp(merged, coopTotalXp(merged) + xpDelta);
+
+    ["hunger", "happy", "energy", "clean"].forEach(key => {
+      const delta = Number(next[key] ?? before[key] ?? 0) - Number(before[key] || 0);
+      if (delta) merged[key] = Math.max(0, Math.min(100, Number(merged[key] || 0) + delta));
+    });
+    merged.rebirths = Math.max(currentRebirths, incomingRebirths);
+  }
+
+  merged.bedTier = Math.max(Number(merged.bedTier || 0), Number(next.bedTier || 0));
 
   const mergeNumericMap = key => {
     const currentMap = merged[key] && typeof merged[key] === "object" ? merged[key] : {};
@@ -196,7 +249,6 @@ function mergeCoopSaves(current, base, incoming) {
   });
   return merged;
 }
-
 async function getCoopSession(env, userId, now, touch = true) {
   const member = await env.DB.prepare(
     "SELECT session_id, role FROM coop_members WHERE telegram_id = ?"
@@ -318,9 +370,14 @@ async function handleApi(request, env) {
     if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
     const token = randomToken(18);
     const now = Date.now();
-    await env.DB.prepare(
-      "INSERT INTO coop_invites (token, inviter_id, inviter_name, save_json, created_at, expires_at, used_at, accepted_by) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)"
-    ).bind(token, userId, displayName, encoded, now, now + 86400000).run();
+    // Replace older unaccepted invitations so the "send again" action never
+    // leaves a stale or expired token as the only usable link.
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM coop_invites WHERE inviter_id = ? AND used_at IS NULL").bind(userId),
+      env.DB.prepare(
+        "INSERT INTO coop_invites (token, inviter_id, inviter_name, save_json, created_at, expires_at, used_at, accepted_by) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)"
+      ).bind(token, userId, displayName, encoded, now, now + 86400000)
+    ]);
     return response({ ok: true, token, expiresAt: now + 86400000 });
   }
 
