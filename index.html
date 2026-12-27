@@ -20,8 +20,8 @@
         <div><div class="status-top"><span>🫧 Чистота</span><b id="cleanVal">95%</b></div><div class="bar blue"><i id="cleanBar" style="width:95%"></i></div></div>
       </div>
       <p class="tap-hint">Нажимай на котика, чтобы получать монетки и опыт ♡</p>
-      <div class="scene" id="scene"><div class="window" aria-hidden="true"></div><div class="decor-tv-table" hidden aria-hidden="true"></div><div class="decor-tv" hidden aria-hidden="true"></div><div class="decor-rug" hidden aria-hidden="true"></div><div class="decor-painting" hidden aria-hidden="true"></div><div class="decor-litter" hidden aria-hidden="true"></div><div class="decor-plant" hidden aria-hidden="true"></div><div class="decor-shelf" hidden aria-hidden="true"></div><div class="room-sofa" hidden aria-hidden="true"><span class="sofa-back"></span><span class="sofa-seat"></span><span class="sofa-arm sofa-arm-left"></span><span class="sofa-arm sofa-arm-right"></span><span class="sofa-leg sofa-leg-left"></span><span class="sofa-leg sofa-leg-right"></span></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик" draggable="false"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
-          <div class="room-editor" id="roomEditor" hidden><div class="editor-top"><b>✥ Редактирование</b><div class="editor-actions"><button type="button" id="roomStock" class="room-stock-btn">↺ Сброс</button><button type="button" id="finishRoomEdit">Готово ✓</button></div></div><span class="editor-selected-label" id="editorSelected">Нажми на предмет</span><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label></div>
+      <div class="scene" id="scene"><div class="window" data-room-key="window" aria-hidden="true"></div><div class="decor-tv-table" data-room-key="tv-table" hidden aria-hidden="true"></div><div class="decor-tv" data-room-key="tv" hidden aria-hidden="true"></div><div class="decor-rug" data-room-key="rug" hidden aria-hidden="true"></div><div class="decor-painting" data-room-key="painting" hidden aria-hidden="true"></div><div class="decor-litter" data-room-key="litter" hidden aria-hidden="true"></div><div class="decor-plant" data-room-key="plant" hidden aria-hidden="true"></div><div class="decor-shelf" data-room-key="shelf" hidden aria-hidden="true"></div><div class="room-sofa" data-room-key="sofa" hidden aria-hidden="true"><span class="sofa-back"></span><span class="sofa-seat"></span><span class="sofa-arm sofa-arm-left"></span><span class="sofa-arm sofa-arm-right"></span><span class="sofa-leg sofa-leg-left"></span><span class="sofa-leg sofa-leg-right"></span></div><div class="pet-wrap" id="petWrap" data-room-key="pet"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик" draggable="false"></div><div class="scene-tag" id="moodTag" data-room-key="scene-tag">довольный котик ♡</div></div>
+          
        <div class="actions"><button data-action="feed"><span class="care-emoji">🍗</span>Покормить</button><button data-action="play"><span class="care-emoji">🧸</span>Играть</button><button data-action="pet"><span class="care-emoji">💗</span>Погладить</button><button data-action="wash"><span class="care-emoji">🫧</span>Помыть</button><button data-action="sleep"><span class="care-emoji">🌙</span>Сон</button></div>
     </section>
     
@@ -30,7 +30,26 @@
 <nav class="bottom-nav"><button class="nav-item active" data-tab="home"><img class="nav-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/house.svg" alt=""><span class="nav-label">Домой</span></button><button class="nav-item" data-tab="shop"><img class="nav-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/shopping-bag.svg" alt=""><span class="nav-label">Магазин</span></button><button class="nav-item" data-tab="room"><img class="nav-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/package.svg" alt=""><span class="nav-label">Коллекция</span></button><button class="nav-item" data-tab="rebirth"><img class="nav-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/refresh-ccw.svg" alt=""><span class="nav-label">Перерождение</span></button><button class="nav-item" data-tab="profile"><img class="nav-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/user-round.svg" alt=""><span class="nav-label">Профиль</span></button></nav>
 
 
-<div class="room-editor-overlay" id="roomEditorOverlay" hidden><div class="room-editor-stage" id="roomEditorStage"></div></div>
+<div class="room-editor-overlay" id="roomEditorOverlay" hidden>
+  <section class="room-editor-panel" role="dialog" aria-modal="true" aria-label="Редактирование комнаты">
+    <header class="room-editor-toolbar">
+      <div class="room-editor-heading">
+        <strong>✥ Редактирование комнаты</strong>
+        <span id="editorSelected">Выбери предмет в комнате</span>
+      </div>
+      <div class="room-editor-actions">
+        <button type="button" id="roomStock" class="room-stock-btn">↺ Сброс</button>
+        <button type="button" id="finishRoomEdit" class="room-done-btn">Готово ✓</button>
+      </div>
+    </header>
+    <div class="room-editor-stage" id="roomEditorStage"></div>
+    <footer class="room-editor-size">
+      <label for="editorSize"><span>Размер выбранного предмета</span><b id="editorSizeValue">100%</b></label>
+      <input id="editorSize" type="range" min="55" max="150" step="1" value="100" disabled>
+      <small>Нажми на предмет и перетаскивай его пальцем. Размер меняется ползунком.</small>
+    </footer>
+  </section>
+</div>
 <div class="intro-backdrop" id="intro">
   <div class="intro-card">
     <div class="intro-kicker">НОВЫЙ ДРУГ</div><h2>Кто там в коробке?</h2>
