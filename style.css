@@ -646,3 +646,55 @@ body[data-theme="amoled"] .scene{
   padding:24px 17px 30px!important;overscroll-behavior:contain!important
 }
 #modalContent{min-height:100%;padding-bottom:24px!important}
+
+
+/* Replace the decorative tree with a pastel TV; keep the room furniture style. */
+.scene:after{
+  content:""!important;display:block!important;position:absolute!important;z-index:2!important;
+  right:7%!important;left:auto!important;top:auto!important;bottom:17%!important;
+  width:104px!important;height:82px!important;opacity:1!important;letter-spacing:0!important;
+  border:5px solid #956d85!important;border-radius:11px!important;
+  background:
+    linear-gradient(90deg,transparent 46%,#956d85 47% 53%,transparent 54%) 50% 100%/34px 13px no-repeat,
+    linear-gradient(180deg,#956d85,#956d85) 50% 100%/48px 5px no-repeat,
+    radial-gradient(circle at 75% 25%,#fff9 0 2px,transparent 3px),
+    linear-gradient(145deg,#c4dce6,#8eafc4 55%,#a8c7d4)!important;
+  box-shadow:inset 0 0 0 3px #f4e5ec,0 6px 12px #49344833!important;
+  filter:drop-shadow(0 4px 3px #49344822)!important;animation:none!important
+}
+.scene .pet-wrap{z-index:4!important}
+
+/* Fit the entire home screen on common phone heights without page scrolling. */
+@media(max-height:850px){
+  body{overflow:hidden}
+  .app-shell{height:100dvh;min-height:0;overflow:hidden;padding:8px 10px calc(68px + env(safe-area-inset-bottom))!important}
+  .topbar{margin:0 2px 7px!important;min-height:35px}
+  .topbar h1{font-size:21px}
+  .wallet{padding:7px 9px}
+  .streak-pill{padding:6px 8px}
+  .room-card{padding:10px!important;border-radius:15px}
+  .room-head h2{font-size:18px}
+  .economy-strip{margin:6px 0 2px!important;gap:5px}
+  .economy-strip>div{padding:5px 3px!important}
+  .scene{height:clamp(132px,24vh,195px)!important;min-height:0!important;margin:7px 0!important}
+  .scene .pet-wrap{height:clamp(125px,22vh,180px)!important;width:clamp(130px,38vw,175px)!important;bottom:5px!important}
+  .scene .speech{top:5px!important;right:7px!important;font-size:10px!important}
+  .scene .window{width:82px!important;height:91px!important;right:12px!important;top:10px!important}
+  .scene:after{width:84px!important;height:66px!important;right:6%!important;bottom:15%!important}
+  .tap-hint{font-size:8px;margin:0 0 5px!important}
+  .status-grid{gap:6px 10px!important}
+  .status-top{font-size:8px!important;margin-bottom:3px!important}
+  .bar{height:4px!important}
+  .actions{margin-top:8px!important;gap:5px!important}
+  .actions button{padding:6px 1px!important;font-size:8px!important;gap:3px!important}
+  .care-icon{width:18px!important;height:18px!important}
+  .bottom-nav{padding-top:5px!important;padding-bottom:calc(5px + env(safe-area-inset-bottom))!important}
+  .bottom-nav>.nav-item{min-height:48px!important}
+}
+@media(max-height:680px){
+  .scene{height:clamp(112px,20vh,145px)!important}
+  .scene .pet-wrap{height:clamp(105px,18vh,130px)!important}
+  .room-card{padding:8px!important}
+  .room-head h2{font-size:16px}
+  .actions{margin-top:6px!important}
+}
