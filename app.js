@@ -364,7 +364,7 @@
       const owned=state.decorOwned.includes(d.id);
       if(!owned){if(state.coins<d.price)return toast('Пока не хватает монеток 🪙');state.coins-=d.price;state.decorOwned.push(d.id);}
       state.decorEquipped[d.type]=d.id;
-      save();render();roomCustomize();toast('Предмет установлен в комнате ♡');
+      save();render();shop();toast('Предмет установлен в комнате ♡');
     });
   }
   function shop() {
@@ -547,23 +547,17 @@
   function selectEditObject(key,el){if(!el)return;selectedKey=key;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=roomObjectLabel(key);const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet-wrap'?(state.petScale||1):(p.scale||1))*100);}
   sizeInput.oninput=()=>{if(!selectedKey)return;const el=Array.from(scene.children).find(n=>roomObjectKey(n)===selectedKey);const v=Number(sizeInput.value)/100;if(selectedKey==='pet-wrap')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
   function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
-  function roomCustomize(){
-    openModal('<h3>🏡 Моя комната</h3><p class="modal-sub">Выбирай обои и декор, а затем расставляй предметы в комнате.</p>'+decorShopMarkup()+'<div class="room-editor" id="roomEditor"><div class="editor-top"><b>✥ Расстановка</b><span id="editorSelected">Нажми на предмет</span><button type="button" id="finishRoomEdit">Готово ✓</button></div><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label><small>Чтобы двигать предмет, включи режим расстановки кнопкой ниже.</small></div><button class="upgrade-buy room-stock-btn" id="roomStock">↩ Сток — вернуть исходный вид комнаты</button>');
-    editor=$('roomEditor');sizeInput=$('editorSize');bindDecorShop();if(roomEditing)scene.classList.add('room-editing');
-    $('roomStock').onclick=()=>{
-      state.decorEquipped={};
-      state.decorLayout={};state.petScale=1;
-      save();render();roomCustomize();toast('Комната возвращена к исходному виду');
-    };
-    $('finishRoomEdit').onclick=()=>{finishRoomEdit();roomCustomize();};
-    $('editRoomBtn').setAttribute('aria-pressed',String(roomEditing));
-    $('editorSelected').textContent='Нажми на предмет';
-  }
   $('editRoomBtn').onclick=()=>{
     roomEditing=!roomEditing;
-    if(roomEditing){scene.classList.add('room-editing');}
-    else{scene.classList.remove('room-editing');dragObject=null;dragStart=null;}
-    roomCustomize();
+    editor.hidden=!roomEditing;
+    scene.classList.toggle('room-editing',roomEditing);
+    if(roomEditing){$('editorSelected').textContent='Нажми на предмет';}
+    else{dragObject=null;dragStart=null;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
+  };
+  $('finishRoomEdit').onclick=finishRoomEdit;
+  $('roomStock').onclick=()=>{
+    state.decorEquipped={};state.decorLayout={};state.petScale=1;
+    save();render();toast('Исходный вид комнаты восстановлен');
   };
   scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);dragObject=el;const sr=scene.getBoundingClientRect(),r=el.getBoundingClientRect();dragStart={grabX:e.clientX-r.left,grabY:e.clientY-r.top,transformX:r.left-sr.left-el.offsetLeft,transformY:r.top-sr.top-el.offsetTop,sceneRect:sr};scene.setPointerCapture(e.pointerId);},true);
   scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const px=e.clientX-dragStart.sceneRect.left-dragStart.grabX-dragStart.transformX,py=e.clientY-dragStart.sceneRect.top-dragStart.grabY-dragStart.transformY;const x=Math.max(0,Math.min(100,px/dragStart.sceneRect.width*100)),y=Math.max(0,Math.min(100,py/dragStart.sceneRect.height*100));dragObject.style.position='absolute';dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
