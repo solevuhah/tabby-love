@@ -3,7 +3,6 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
   const KEY = 'tabby-love-save-v4';
-  const RESET_KEY = 'tabby-love-global-reset-v1';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
@@ -49,56 +48,107 @@
     } catch (e) { return fresh(); }
   }
   let state = load();
-  // Единственное облачное хранилище — Cloudflare Worker + D1.
-  const SERVER_URL = 'https://tabby-love.sonlebedevv2.workers.dev/api';
-  let serverTimer = null, gameReady = false, serverReady = false;
-  let serverSequence = 0, serverSaveInFlight = false, serverSavePending = false;
-  let lastServerWarning = 0;
+  // Облачные сохранения хранятся в Telegram CloudStorage, без внешнего сервера.
+  const CLOUD_META_KEY = 'tabby_love_meta_v1';
+  const CLOUD_CHUNK_PREFIX = 'tabby_love_save_v1_';
+  const CLOUD_CHUNK_SIZE = 3800;
+  let cloudTimer = null, gameReady = false, cloudReady = false;
+  let cloudSaveInFlight = false, cloudSavePending = false;
+  let lastCloudWarning = 0;
 
-  function serverRequest(action, data) {
-    const initData = tg && tg.initData;
-    if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
-    return fetch(SERVER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, initData, data: data || null })
-    }).then(async response => {
-      let result;
-      try { result = await response.json(); }
-      catch { throw new Error('Сервер вернул некорректный ответ'); }
-      if (!response.ok || !result || result.ok !== true) {
-        throw new Error(result && result.error || 'Ошибка API сохранений');
-      }
-      return result;
+  function telegramCloudCall(method, ...args) {
+    const storage = tg && tg.CloudStorage;
+    if (!storage || typeof storage[method] !== 'function') {
+      return Promise.reject(new Error('Telegram CloudStorage недоступен в этой версии клиента'));
+    }
+    return new Promise((resolve, reject) => {
+      storage[method](...args, (error, value) => {
+        if (error) reject(new Error(String(error)));
+        else resolve(value);
+      });
     });
   }
 
-  function queueServerSave(options = {}) {
-    if (!serverReady) return;
-    serverSavePending = true;
-    if (serverTimer) clearTimeout(serverTimer);
-    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1400);
+  async function readTelegramCloudSave() {
+    const metaText = await telegramCloudCall('getItem', CLOUD_META_KEY);
+    if (!metaText) return null;
+    const meta = JSON.parse(metaText);
+    if (!meta || meta.version !== 1 || !Number.isInteger(meta.chunks) ||
+        meta.chunks < 1 || meta.chunks > 1023) {
+      throw new Error('Некорректные метаданные облачного сохранения');
+    }
+    let json = '';
+    for (let i = 0; i < meta.chunks; i++) {
+      const part = await telegramCloudCall('getItem', CLOUD_CHUNK_PREFIX + i);
+      if (typeof part !== 'string' || !part) throw new Error('Не найден фрагмент сохранения');
+      json += part;
+    }
+    const parsed = JSON.parse(json);
+    if (!validSave(parsed)) throw new Error('Облачное сохранение повреждено');
+    return parsed;
   }
 
-  async function flushServerSave() {
-    serverTimer = null;
-    if (!serverReady || serverSaveInFlight || !serverSavePending) return;
-    serverSaveInFlight = true;
-    serverSavePending = false;
+  async function writeTelegramCloudSave(snapshot) {
+    const json = JSON.stringify(snapshot);
+    const chunks = [];
+    for (let i = 0; i < json.length; i += CLOUD_CHUNK_SIZE) {
+      chunks.push(json.slice(i, i + CLOUD_CHUNK_SIZE));
+    }
+    if (!chunks.length || chunks.length > 1023) {
+      throw new Error('Сохранение превышает лимит Telegram CloudStorage');
+    }
+
+    let previousCount = 0;
+    try {
+      const oldMetaText = await telegramCloudCall('getItem', CLOUD_META_KEY);
+      if (oldMetaText) {
+        const oldMeta = JSON.parse(oldMetaText);
+        if (oldMeta && Number.isInteger(oldMeta.chunks)) previousCount = oldMeta.chunks;
+      }
+    } catch {}
+
+    // Сначала записываем все части, затем метаданные — так неполная запись
+    // не станет считаться новым сохранением.
+    for (let i = 0; i < chunks.length; i++) {
+      await telegramCloudCall('setItem', CLOUD_CHUNK_PREFIX + i, chunks[i]);
+    }
+    await telegramCloudCall('setItem', CLOUD_META_KEY, JSON.stringify({
+      version: 1,
+      chunks: chunks.length,
+      updatedAt: Date.now()
+    }));
+
+    for (let i = chunks.length; i < previousCount && i < 1023; i++) {
+      try { await telegramCloudCall('removeItem', CLOUD_CHUNK_PREFIX + i); } catch {}
+    }
+  }
+
+  function queueCloudSave(options = {}) {
+    if (!cloudReady) return;
+    cloudSavePending = true;
+    if (cloudTimer) clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(flushCloudSave, options.immediate ? 0 : 1200);
+  }
+
+  async function flushCloudSave() {
+    cloudTimer = null;
+    if (!cloudReady || cloudSaveInFlight || !cloudSavePending) return;
+    cloudSaveInFlight = true;
+    cloudSavePending = false;
     const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
     try {
-      await serverRequest('save', snapshot);
+      await writeTelegramCloudSave(snapshot);
     } catch (e) {
-      console.warn('Cloudflare save failed:', e);
-      serverSavePending = true;
+      console.warn('Telegram CloudStorage save failed:', e);
+      cloudSavePending = true;
       const now = Date.now();
-      if (now - lastServerWarning > 30000) {
-        lastServerWarning = now;
-        toast('Не удалось подтвердить облачное сохранение. Повторим попытку.');
+      if (now - lastCloudWarning > 30000) {
+        lastCloudWarning = now;
+        toast('Не удалось сохранить прогресс в облако Telegram. Повторим попытку.');
       }
     } finally {
-      serverSaveInFlight = false;
-      if (serverSavePending && !serverTimer) serverTimer = setTimeout(flushServerSave, 5000);
+      cloudSaveInFlight = false;
+      if (cloudSavePending && !cloudTimer) cloudTimer = setTimeout(flushCloudSave, 5000);
     }
   }
 
@@ -106,7 +156,7 @@
     state.last = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Не удалось сохранить игру на этом устройстве.'); }
-    queueServerSave();
+    queueCloudSave();
   }
   const clamp = v => Math.max(0, Math.min(100, v));
   const round = n => Math.floor(n);
@@ -324,7 +374,7 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через защищённое облачное сохранение.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через облако Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
@@ -439,63 +489,35 @@
       Number(value.coins) >= 0;
   }
   async function startCloudSync() {
-    serverReady = false;
+    cloudReady = false;
     const localState = normalizeState(JSON.parse(JSON.stringify(state)));
-    const hasInitData = !!(tg && tg.initData);
-    let resetAt = 0;
-    let resetIsNewOnThisDevice = false;
-
-    if (hasInitData) {
-      try {
-        const result = await serverRequest('load');
-        resetAt = Number(result.resetAt || 0);
-        let knownResetAt = 0;
-        try { knownResetAt = Number(localStorage.getItem(RESET_KEY) || 0); } catch {}
-        resetIsNewOnThisDevice = resetAt > knownResetAt;
-        const localResetAt = Number(localState.globalResetAt || 0);
-        if (resetIsNewOnThisDevice || localResetAt !== resetAt) {
-          // Локальное сохранение от другого поколения сброса нельзя восстанавливать.
-          state = fresh();
-        } else if (result.save && validSave(result.save) &&
-                   Number(result.save.globalResetAt || 0) === resetAt) {
-          state = normalizeState(result.save);
-        } else if (resetAt === 0) {
-          // До первого общего сброса разрешаем миграцию локального прогресса.
-          state = localState;
-        } else {
-          // После общего сброса пустое облако означает новый старт, не старый localStorage.
-          state = fresh();
-        }
-
-        state.globalResetAt = resetAt;
-        state.last = Math.max(Date.now(), resetAt + 1);
-        await serverRequest('save', state);
-        try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
-        serverReady = true;
-      } catch (e) {
-        console.warn('Tabby Love save server unavailable:', e);
-        if (resetIsNewOnThisDevice) {
-          // Если облако временно недоступно во время общего сброса,
-          // сохраняем новый старт локально, а не возвращаем старый прогресс.
-          state = fresh();
-          state.globalResetAt = resetAt;
-          try {
-            localStorage.setItem(KEY, JSON.stringify(state));
-            localStorage.setItem(RESET_KEY, String(resetAt));
-          } catch {}
-        } else {
-          state = localState;
-        }
-      }
-    } else {
+    if (!(tg && tg.CloudStorage)) {
       state = localState;
-      console.warn('Telegram initData недоступен: используется локальное сохранение устройства.');
+      finishGame();
+      toast('Облако Telegram недоступно — пока используется сохранение на этом устройстве.');
+      return;
+    }
+
+    try {
+      const cloudSave = await readTelegramCloudSave();
+      if (cloudSave) {
+        state = normalizeState(cloudSave);
+      } else {
+        // Первое подключение: переносим текущее локальное сохранение в Telegram.
+        state = localState;
+        await writeTelegramCloudSave(state);
+      }
+      cloudReady = true;
+    } catch (e) {
+      console.warn('Tabby Love Telegram CloudStorage unavailable:', e);
+      state = localState;
+      cloudReady = false;
     }
 
     finishGame();
     save();
-    if (!serverReady && hasInitData) {
-      toast('Облачное сохранение недоступно — прогресс пока хранится только на этом устройстве.');
+    if (!cloudReady) {
+      toast('Не удалось подключить облако Telegram — прогресс пока хранится на этом устройстве.');
     }
   } setInterval(()=>{
     if (!gameReady) return;
@@ -515,12 +537,12 @@
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState === 'hidden') {
       save();
-      queueServerSave({ immediate: true });
+      queueCloudSave({ immediate: true });
     }
   });
   window.addEventListener('pagehide',()=>{
     save();
-    queueServerSave({ immediate: true });
+    queueCloudSave({ immediate: true });
   });
   render();
   startCloudSync();
