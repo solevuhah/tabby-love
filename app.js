@@ -25,7 +25,7 @@
     {name:'Космическая лежанка',emoji:'🌙',price:4500000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:40000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
     s.itemLevels = s.itemLevels || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
@@ -37,7 +37,7 @@
     s.catSkin = images[s.catSkin] ? s.catSkin : 'normal';
     s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
     s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
-    s.theme = ['pink','outline','white','amoled'].includes(s.theme) ? s.theme : 'pink'; return s;
+    s.theme = ['pink','outline','white','amoled'].includes(s.theme) ? s.theme : 'pink'; s.lang = s.lang === 'en' ? 'en' : 'ru'; return s;
   }
   function load() {
     try {
@@ -181,14 +181,14 @@
     state.happy = clamp(state.happy - minutes * NEED_RATES.happy);
     // Пока игрок вне игры, котик отдыхает и постепенно восстанавливает энергию.
     state.energy = whileAway
-      ? clamp(state.energy + minutes * 0.6)
+      ? clamp(state.energy + minutes * 0.15)
       : clamp(state.energy - minutes * NEED_RATES.energy);
     state.clean = clamp(state.clean - minutes * NEED_RATES.clean);
   }
   function applyOffline() {
     state.offlineEarned = 0;
     const now = Date.now();
-    const elapsed = Math.max(0, Math.min(720 * 60000, now - (state.last || now)));
+    const elapsed = Math.max(0, Math.min(30 * 24 * 60 * 60000, now - (state.last || now)));
     if (elapsed > 1000) {
       const offlineCap = 1000 * ((state.rebirths || 0) + 1);
       const earned = Math.min(offlineCap, round(incomePerSecond() * elapsed / 1000));
@@ -217,9 +217,9 @@
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
   function applyTheme() {
-    state.theme = 'dark';
-    document.body.classList.add('dark-theme');
-    if (tg) { tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
+    const colors={pink:['#100d13','#171019'],outline:['#080808','#080808'],white:['#f7f7f7','#ffffff'],amoled:['#000000','#000000']};
+    const pair=colors[state.theme]||colors.pink;
+    if(tg){try{tg.setBackgroundColor(pair[0]);tg.setHeaderColor(pair[1]);}catch(e){}}
   }
   function render() {
     document.body.dataset.theme = state.theme || 'pink';
@@ -301,21 +301,25 @@
   petImage.setAttribute('draggable','false');
   petImage.setAttribute('aria-label','Нажми, чтобы получить монетки');
   function settingsMenu() {
-    const themes = [
-      ['pink','🩷','Чёрно-розовая','Стандартная тема'],
-      ['outline','🤍','Чёрно-белая','Белые обводки и акценты'],
-      ['white','☀️','Белая','Светлая и мягкая'],
-      ['amoled','🌑','AMOLED','Глубокий чёрный фон']
-    ];
-    openModal('<h3>⚙️ Настройки оформления</h3><p class="modal-sub">Выбери тему игры. Настройка сохранится автоматически.</p><div class="theme-options">'+themes.map(t=>'<button class="theme-option '+(state.theme===t[0]?'selected':'')+'" data-theme-choice="'+t[0]+'"><span class="theme-emoji">'+t[1]+'</span><span class="theme-copy"><b>'+t[2]+'</b><small>'+t[3]+'</small></span><span class="theme-check">'+(state.theme===t[0]?'✓':'')+'</span></button>').join('')+'</div>');
-    document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{
-      state.theme=b.dataset.themeChoice;
-      document.body.dataset.theme=state.theme;
-      save(); settingsMenu();
-      if(tg){const colors={pink:['#100d13','#171019'],outline:['#080808','#080808'],white:['#f7f7f7','#ffffff'],amoled:['#000000','#000000']};tg.setBackgroundColor(colors[state.theme][0]);tg.setHeaderColor(colors[state.theme][1]);}
-    });
+    const en=state.lang==='en';
+    const themes=[['pink','🩷',en?'Black & pink':'Чёрно-розовая',en?'Soft pink accents':'Мягкие розовые акценты'],['outline','🤍',en?'Black & white':'Чёрно-белая',en?'White outlines everywhere':'Белые обводки везде'],['white','☀️',en?'White':'Белая',en?'Light interface':'Светлый интерфейс'],['amoled','🌑','AMOLED',en?'Pure black background':'Абсолютно чёрный фон']];
+    openModal('<h3>⚙️ '+(en?'Settings':'Настройки')+'</h3><p class="modal-sub">'+(en?'Personalize your game. Changes are saved automatically.':'Настрой игру под себя. Все изменения сохраняются автоматически.')+'</p>'+
+      '<section class="settings-section"><h4>🎨 '+(en?'Game theme':'Тема всей игры')+'</h4><div class="theme-options">'+themes.map(t=>'<button class="theme-option '+(state.theme===t[0]?'selected':'')+'" data-theme-choice="'+t[0]+'"><span class="theme-emoji">'+t[1]+'</span><span class="theme-copy"><b>'+t[2]+'</b><small>'+t[3]+'</small></span><span class="theme-check">'+(state.theme===t[0]?'✓':'')+'</span></button>').join('')+'</div></section>'+
+      '<section class="settings-section"><h4>🌐 '+(en?'Language':'Язык')+'</h4><div class="settings-language"><button class="theme-option '+(!en?'selected':'')+'" data-lang="ru">🇷🇺 Русский <span>'+(en?'':'✓')+'</span></button><button class="theme-option '+(en?'selected':'')+'" data-lang="en">🇬🇧 English <span>'+(en?'✓':'')+'</span></button></div></section>'+
+      '<section class="settings-section"><h4>🐱 '+(en?'Cat picture':'Картинка котика')+'</h4><p class="modal-sub">'+(en?'Choose your cat sticker':'Выбери любимый стикер котика')+'</p><button class="primary-btn" id="settingsCatSkin">🖼️ '+(en?'Choose picture':'Выбрать картинку')+'</button></section>'+
+      '<section class="settings-section"><h4>🐾 '+(en?'Co-op game':'Совместная игра')+'</h4><p class="modal-sub">'+(en?'Invite another player to visit your pet. A truly shared pet and shared progress between accounts are not implemented yet.':'Пригласи другого игрока к своему котику. Общий питомец и единый прогресс между разными аккаунтами пока не реализованы.')+'</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">💌 '+(en?'Send invitation':'Отправить приглашение')+'</button></section>');
+    document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{state.theme=b.dataset.themeChoice;save();render();settingsMenu();});
+    document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{state.lang=b.dataset.lang;save();applyLanguage();settingsMenu();});
+    $('settingsCatSkin').onclick=chooseCatSkin;
+    $('sendCoopInvite').onclick=inviteCoop;
   }
-  function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); }
+  function applyLanguage(){
+    const en=state.lang==='en';
+    document.documentElement.lang=en?'en':'ru';
+    const map=en?{'ТВОЙ МАЛЕНЬКИЙ ДРУГ':'YOUR LITTLE FRIEND','ДОМАШНИЙ ПИТОМЕЦ':'YOUR PET','Хозяин:':'Owner:','Уровень':'Level','опыта':'XP','Пассивный доход':'Passive income','За клик по котику':'Per cat click','Перерождения':'Rebirths','Сытость':'Hunger','Настроение':'Mood','Энергия':'Energy','Чистота':'Cleanliness','Покормить':'Feed','Играть':'Play','Погладить':'Pet','Помыть':'Wash','Сон':'Sleep','Домой':'Home','Улучшения':'Upgrades','Коллекция':'Collection','Профиль':'Profile','Нажимай на котика — получай монетки и опыт!':'Tap the cat to earn coins and XP!'}:{'YOUR LITTLE FRIEND':'ТВОЙ МАЛЕНЬКИЙ ДРУГ','YOUR PET':'ДОМАШНИЙ ПИТОМЕЦ','Owner:':'Хозяин:','Level':'Уровень','XP':'опыта','Passive income':'Пассивный доход','Per cat click':'За клик по котику','Rebirths':'Перерождения','Hunger':'Сытость','Mood':'Настроение','Energy':'Энергия','Cleanliness':'Чистота','Feed':'Покормить','Play':'Играть','Pet':'Погладить','Wash':'Помыть','Sleep':'Сон','Home':'Домой','Upgrades':'Улучшения','Collection':'Коллекция','Profile':'Профиль','Tap the cat to earn coins and XP!':'Нажимай на котика — получай монетки и опыт!'};
+    document.querySelectorAll('.app-shell, #intro').forEach(root=>{const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){let t=n.nodeValue;for(const [a,b] of Object.entries(map))t=t.split(a).join(b);n.nodeValue=t;}});
+  }
+  function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); applyLanguage(); }
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
   $('settingsBtn').onclick=settingsMenu;
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
@@ -418,9 +422,15 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>🐾 Паспорт питомца</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">🎨 Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через облако Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
-    $('chooseCatSkin').onclick=chooseCatSkin;
-    $('sendCoopInvite').onclick=inviteCoop;
+    const en=state.lang==='en';
+    const stat=(emoji,label,value)=>'<div class="profile-tile"><span>'+emoji+'</span><small>'+label+'</small><b>'+value+'</b></div>';
+    openModal('<div class="profile-hero"><div class="profile-avatar"><img src="'+selectedCatImage()+'" alt=""></div><div><span class="profile-kicker">TABBY LOVE CLUB</span><h3>'+escapeHtml(state.name)+'</h3><p>'+(en?'Your lovely companion':'Твой пушистый компаньон')+'</p></div></div><div class="profile-grid">'+
+      stat('⭐',en?'Level':'Уровень',state.level)+stat('🪙',en?'Coins':'Монетки',round(state.coins).toLocaleString(en?'en-US':'ru-RU'))+
+      stat('💰',en?'Income / sec':'Доход / сек',incomePerSecond())+stat('🔥',en?'Login streak':'Серия входов',state.loginStreak+' '+(en?'days':'дн.'))+
+      stat('🧸',en?'Items':'Предметы',state.owned.length)+stat('✨',en?'Rebirths':'Перерождения',state.rebirths)+
+      stat('🏆',en?'Total earned':'Всего заработано',round(state.totalEarned).toLocaleString(en?'en-US':'ru-RU'))+stat('👤',en?'Owner':'Хозяин',escapeHtml(state.ownerName||'—'))+
+      '</div><div class="profile-actions"><button class="primary-btn" id="profileRename">✏️ '+(en?'Rename pet':'Переименовать котика')+'</button><button class="primary-btn" id="profileSettings">⚙️ '+(en?'Settings':'Настройки')+'</button></div>');
+    $('profileRename').onclick=rename;$('profileSettings').onclick=settingsMenu;
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function rename() {
@@ -589,5 +599,6 @@
     queueCloudSave({ immediate: true });
   });
   render();
+  applyLanguage();
   startCloudSync();
 })();
