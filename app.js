@@ -262,7 +262,7 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+6); state.happy=clamp(state.happy+1); state.energy=clamp(state.energy-4); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+6); state.happy=clamp(state.happy+1); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.hunger < 20) return toast('Котик проголодался. Сначала покорми его!');
       if (state.energy<30) return toast('Котик устал, пусть отдохнёт');
@@ -283,7 +283,7 @@
       if (state.clean < 20) return toast('Котик испачкался. Сначала помой его!');
       if (state.energy < 6) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-7); state.hunger=clamp(state.hunger-3); state.clean=clamp(state.clean-1);
+      state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-3); state.clean=clamp(state.clean-1);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
