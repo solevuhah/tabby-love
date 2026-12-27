@@ -29,11 +29,12 @@
     {name:'Космическая лежанка',emoji:'🌙',price:4500000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:40000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},decorOwned:[],decorEquipped:{},decorRoomClearedV2:true,visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',decorLayout:{},petScale:1,loginStreak:0,streakBest:0,streakDate:''});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},decorOwned:[],decorEquipped:{},decorRoomClearedV2:true,visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',decorLayout:{},petScale:1,loginStreak:0,streakBest:0,streakDate:'',globalResetAt:0});
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
     s.decorLayout = s.decorLayout && typeof s.decorLayout === 'object' ? s.decorLayout : {}; s.petScale = Math.max(0.55,Math.min(1.5,Number(s.petScale)||1)); s.itemLevels = s.itemLevels || {}; s.decorOwned = Array.isArray(s.decorOwned) ? s.decorOwned : []; if (!s.decorRoomClearedV3) { s.decorEquipped = {}; s.decorRoomClearedV3 = true; } else s.decorEquipped = s.decorEquipped || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
     s.coins = Math.floor(Number(s.coins) || 0); s.totalEarned = Math.floor(Number(s.totalEarned) || 0);
+    s.globalResetAt = Math.max(0, Number(s.globalResetAt) || 0);
     s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
     s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
     s.incomeLevel = Number(s.incomeLevel) || 0; s.clickLevel = Number(s.clickLevel) || 0;
@@ -43,6 +44,23 @@
     s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
     s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
     s.theme = ['pink','white','amoled'].includes(s.theme) ? s.theme : (s.theme === 'outline' ? 'pink' : 'pink'); s.lang = s.lang === 'en' ? 'en' : 'ru'; return s;
+  }
+  function createGlobalResetState(previous, resetAt) {
+    const old = previous && typeof previous === 'object' ? previous : {};
+    const next = fresh();
+    if (typeof old.name === 'string' && old.name.trim()) next.name = old.name.slice(0, 18);
+    if (typeof old.ownerName === 'string') next.ownerName = old.ownerName.slice(0, 18);
+    next.ownerGender = old.ownerGender === 'male' ? 'male' : 'female';
+    next.catGender = old.catGender === 'female' ? 'female' : 'male';
+    next.catSkin = images[old.catSkin] ? old.catSkin : 'normal';
+    next.theme = ['pink','white','amoled'].includes(old.theme) ? old.theme : 'pink';
+    next.lang = old.lang === 'en' ? 'en' : 'ru';
+    next.onboardingDone = Boolean(next.ownerName);
+    next.globalResetAt = Math.max(0, Number(resetAt) || 0);
+    const stamp = Math.max(Date.now(), next.globalResetAt + 1);
+    next.last = stamp;
+    next.needsAt = stamp;
+    return normalizeState(next);
   }
   function load() {
     try {
@@ -1106,26 +1124,77 @@
   async function startCloudSync() {
     cloudReady = false;
     const localState = normalizeState(JSON.parse(JSON.stringify(state)));
+    let serverResetAt = null;
+
+    // The Worker is the global reset authority. Telegram CloudStorage is per-user,
+    // so every player checks this marker before their cloud save is accepted.
+    if (COOP_API_URL && tg?.initData) {
+      try {
+        const marker = await coopApi('load');
+        serverResetAt = Math.max(0, Number(marker.resetAt) || 0);
+      } catch (e) {
+        console.warn('Tabby Love global reset marker unavailable:', e);
+      }
+    }
+
+    const resetIsNeeded = snapshot =>
+      serverResetAt !== null && serverResetAt > Number(snapshot?.globalResetAt || 0);
+
+    const applyGlobalReset = previous => {
+      try {
+        localStorage.removeItem(COOP_PENDING_KEY);
+        localStorage.removeItem(COOP_PERSONAL_KEY);
+      } catch {}
+      pendingCoopInviteToken = '';
+      personalCoopState = null;
+      activeCoop = null;
+      return createGlobalResetState(previous, serverResetAt);
+    };
+
     if (!(tg && tg.CloudStorage)) {
-      state = localState;
+      state = resetIsNeeded(localState) ? applyGlobalReset(localState) : localState;
       finishGame();
+      save();
       toast('Облако Telegram недоступно — пока используется сохранение на этом устройстве.');
       return;
     }
 
+    let resetApplied = false;
+    let resetSnapshot = null;
     try {
       const cloudSave = await readTelegramCloudSave();
-      if (cloudSave) {
+      const cloudResetAt = Number(cloudSave?.globalResetAt || 0);
+      const localResetAt = Number(localState.globalResetAt || 0);
+      const currentCloud = !!cloudSave &&
+        (serverResetAt === null || cloudResetAt >= serverResetAt);
+      const currentLocal = serverResetAt !== null && localResetAt >= serverResetAt;
+
+      if (serverResetAt !== null && serverResetAt > 0 && !currentCloud && !currentLocal) {
+        state = applyGlobalReset(cloudSave || localState);
+        resetApplied = true;
+        resetSnapshot = JSON.parse(JSON.stringify(state));
+        await writeTelegramCloudSave(state);
+      } else if (currentCloud) {
+        state = normalizeState(cloudSave);
+      } else if (currentLocal) {
+        state = localState;
+      } else if (cloudSave) {
         state = normalizeState(cloudSave);
       } else {
-        // Первое подключение: переносим текущее локальное сохранение в Telegram.
+        // First connection or an empty cloud save: transfer the local save.
         state = localState;
         await writeTelegramCloudSave(state);
       }
       cloudReady = true;
     } catch (e) {
       console.warn('Tabby Love Telegram CloudStorage unavailable:', e);
-      state = localState;
+      if (resetApplied && resetSnapshot) {
+        state = normalizeState(resetSnapshot);
+      } else if (resetIsNeeded(localState)) {
+        state = applyGlobalReset(localState);
+      } else {
+        state = localState;
+      }
       cloudReady = false;
     }
 
@@ -1134,7 +1203,7 @@
     if (!cloudReady) {
       toast('Не удалось подключить облако Telegram — прогресс пока хранится на этом устройстве.');
     }
-  } setInterval(()=>{
+  }setInterval(()=>{
     if (!gameReady || (activeCoop && !activeCoop.isTickOwner)) return;
     const earned = incomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
