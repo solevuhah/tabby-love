@@ -705,7 +705,7 @@
 
   $('editRoomBtn').onclick=startRoomEdit;
   $('finishRoomEdit').onclick=finishRoomEdit;
-  $('roomStock').onclick=()=>resetRoomLayout(false);
+  $('roomStock').onclick=()=>{resetRoomLayout(true);toast('Комната возвращена к стандартному виду ♡');};
 
   sizeInput.addEventListener('input',()=>{
     if(!roomEditing||!selectedRoomKey)return;
