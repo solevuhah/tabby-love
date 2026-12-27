@@ -130,7 +130,11 @@ async function handleApi(request, env) {
 
     const resetMeta = await env.DB.prepare("SELECT value FROM settings WHERE key = 'GLOBAL_RESET_AT'").first();
     const resetAt = Number(resetMeta?.value || 0);
-    // Reject saves created before a global reset, even if an old client is still open.
+    // Require the client to acknowledge the current reset generation.
+    // Older clients cannot revive stale local saves by merely refreshing their timestamp.
+    if (resetAt > 0 && Number(gameSave.globalResetAt || 0) !== resetAt) {
+      return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
+    }
     if (Number(gameSave.last || 0) <= resetAt) {
       return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
     }
