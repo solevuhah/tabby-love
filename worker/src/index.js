@@ -454,21 +454,31 @@ async function handleApi(request, env) {
     }
     const gameSave = body.data;
     if (!validCoopSave(gameSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
-    const row = await env.DB.prepare(
-      "SELECT save_json FROM coop_sessions WHERE id = ?"
-    ).bind(sessionId).first();
-    if (!row) return response({ ok: false, error: "COOP_SESSION_ENDED" }, 410);
-    let currentSave = {};
-    try { currentSave = JSON.parse(row.save_json); } catch {}
-    const mergedSave = mergeCoopSaves(currentSave, body.baseData, gameSave);
-    if (!validCoopSave(mergedSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
-    const encoded = JSON.stringify(mergedSave);
-    if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
-    const now = Date.now();
-    await env.DB.prepare(
-      "UPDATE coop_sessions SET save_json = ?, updated_at = ? WHERE id = ?"
-    ).bind(encoded, now, sessionId).run();
-    return response({ ok: true, updatedAt: now, save: mergedSave });
+    // Use optimistic concurrency so two nearly simultaneous saves cannot
+    // overwrite one another after reading the same previous session snapshot.
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const row = await env.DB.prepare(
+        "SELECT save_json, updated_at FROM coop_sessions WHERE id = ?"
+      ).bind(sessionId).first();
+      if (!row) return response({ ok: false, error: "COOP_SESSION_ENDED" }, 410);
+
+      let currentSave = {};
+      try { currentSave = JSON.parse(row.save_json); } catch {}
+      const mergedSave = mergeCoopSaves(currentSave, body.baseData, gameSave);
+      if (!validCoopSave(mergedSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
+      const encoded = JSON.stringify(mergedSave);
+      if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
+
+      const updatedAt = Math.max(Date.now(), Number(row.updated_at || 0) + 1);
+      const written = await env.DB.prepare(
+        "UPDATE coop_sessions SET save_json = ?, updated_at = ? WHERE id = ? AND updated_at = ?"
+      ).bind(encoded, updatedAt, sessionId, Number(row.updated_at || 0)).run();
+
+      if (written.meta.changes) {
+        return response({ ok: true, updatedAt, save: mergedSave });
+      }
+    }
+    return response({ ok: false, error: "COOP_SAVE_CONFLICT" }, 409);
   }
 
   if (body.action === "coop_leave") {
