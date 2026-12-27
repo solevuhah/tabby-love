@@ -3,6 +3,7 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
   const KEY = 'tabby-love-save-v4';
+  const RESET_KEY = 'tabby-love-global-reset-v1';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
@@ -446,18 +447,23 @@
       try {
         const result = await serverRequest('load');
         const resetAt = Number(result.resetAt || 0);
-        const localSaveIsBeforeReset = Number(localState.last || 0) <= resetAt;
-        if (localSaveIsBeforeReset) {
-          // После общего сброса не восстанавливаем старые локальные копии.
+        let knownResetAt = 0;
+        try { knownResetAt = Number(localStorage.getItem(RESET_KEY) || 0); } catch {}
+        const resetIsNewOnThisDevice = resetAt > knownResetAt;
+        if (resetIsNewOnThisDevice) {
+          // Сервер сообщил о новом общем сбросе: игнорируем локальные копии,
+          // даже если их last позже resetAt из-за старого клиента.
           state = fresh();
         } else if (result.save && validSave(result.save)) {
+          // Cloudflare D1 — источник истины для телефона и Telegram Web.
           state = normalizeState(result.save);
         } else {
-          // Если облако пустое, переносим локальный прогресс в Cloudflare D1.
+          // Переносим локальное сохранение только если сервер ещё не объявлял сброс.
           state = localState;
         }
-        // Подтверждаем актуальное состояние в облаке (в том числе новый старт после сброса).
+        // Сохраняем отметку сброса только после успешной записи нового состояния.
         await serverRequest('save', state);
+        try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
         serverReady = true;
       } catch (e) {
         console.warn('Tabby Love save server unavailable:', e);
