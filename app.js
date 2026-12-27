@@ -428,8 +428,19 @@
           if (!validSave(cloudSave)) throw new Error('Сохранение в Telegram CloudStorage повреждено');
           state = normalizeState(cloudSave);
         } else {
-          // В облаке Telegram пока нет сохранения этого аккаунта — начинаем новую игру.
-          state = fresh();
+          // Первое подключение CloudStorage: переносим существующий локальный прогресс,
+          // а не затираем его новой игрой.
+          let localSave = null;
+          try {
+            const localRaw = localStorage.getItem(KEY);
+            if (localRaw) {
+              const parsed = JSON.parse(localRaw);
+              if (validSave(parsed)) localSave = normalizeState(parsed);
+            }
+          } catch (migrationError) {
+            console.warn('Could not read local save for Telegram migration:', migrationError);
+          }
+          state = localSave || fresh();
           await telegramCloudSet(JSON.stringify(state));
         }
         serverReady = true;
