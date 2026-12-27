@@ -382,7 +382,6 @@
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
   function room() {
-    decorShop(); return;
     const ownedCount = items.filter(it => (state.itemLevels[it.id] || 0) > 0).length;
     const card = it => {
       const lv = state.itemLevels[it.id] || 0, owned = lv > 0;
