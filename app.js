@@ -25,10 +25,10 @@
     {name:'Космическая лежанка',emoji:'🌙',price:4500000,level:50},
     {name:'Легендарная лежанка',emoji:'✨',price:40000000,level:70}
   ];
-  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
+  const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},decorOwned:['sofa_basic','tv_basic'],decorEquipped:{wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
-    s.itemLevels = s.itemLevels || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
+    s.itemLevels = s.itemLevels || {}; s.decorOwned = Array.isArray(s.decorOwned) ? s.decorOwned : ['sofa_basic','tv_basic']; s.decorEquipped = Object.assign({wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'}, s.decorEquipped || {}); s.owned = Array.isArray(s.owned) ? s.owned : [];
     s.coins = Math.floor(Number(s.coins) || 0); s.totalEarned = Math.floor(Number(s.totalEarned) || 0);
     s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
     s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
@@ -176,14 +176,7 @@
   function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
   const NEED_RATES = { hunger: 15, happy: 15, energy: 15, clean: 15 }; // процентных пунктов в минуту
-  function decayNeeds(elapsedMs, whileAway = false) {
-    const minutes = Math.max(0, elapsedMs) / 60000;
-    const rate = whileAway ? 30 : 15;
-    state.hunger = clamp(state.hunger - minutes * rate);
-    state.happy = clamp(state.happy - minutes * rate);
-    state.energy = clamp(state.energy - minutes * rate);
-    state.clean = clamp(state.clean - minutes * rate);
-  }
+  function decayNeeds() { /* Показатели не уменьшаются со временем. */ }
   function applyOffline() {
     state.offlineEarned = 0;
     const now = Date.now();
@@ -223,6 +216,7 @@
   function render() {
     document.body.dataset.theme = state.theme || 'pink';
     applyTheme();
+    renderRoomDecor();
     $('coins').textContent = round(state.coins).toLocaleString('ru-RU');
     $('petName').textContent = state.name;
     $('streakValue').textContent = state.loginStreak || 0;
@@ -265,17 +259,17 @@
       if (state.hunger < 20) return toast('Котик проголодался. Сначала покорми его!');
       if (state.energy<30) return toast('Котик устал, пусть отдохнёт');
       if (state.happy>=95) return toast('Котик уже наигрался и очень доволен ♡');
-      state.energy=clamp(state.energy-24); state.happy=clamp(state.happy+7); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-2); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      state.happy=clamp(state.happy+7); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
       if (state.energy < 5) return toast('Котик слишком устал, дай ему отдохнуть');
       if (state.happy>=98) return toast('Котик уже получил достаточно ласки ♡');
-      state.happy=clamp(state.happy+5); state.energy=clamp(state.energy-3); state.hunger=clamp(state.hunger-2); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
+      state.happy=clamp(state.happy+5); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
       if (state.clean>97) return toast('Котик уже чистенький ♡');
-      state.clean=clamp(state.clean+20); state.happy=clamp(state.happy+2); state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-2); img='surprise'; msg='Теперь я чистенький!';
+      state.clean=clamp(state.clean+20); state.happy=clamp(state.happy+2); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
       if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
-      state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-5); img='sleep'; msg='Сладких снов… zZ';
+      state.energy=clamp(state.energy+18); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
       gainXP(2 + state.clickLevel); img='excited';
@@ -317,13 +311,28 @@
   function applyLanguage(){
     const en=state.lang==='en';
     document.documentElement.lang=en?'en':'ru';
-    const map=en?{'ТВОЙ МАЛЕНЬКИЙ ДРУГ':'YOUR LITTLE FRIEND','ДОМАШНИЙ ПИТОМЕЦ':'YOUR PET','Хозяин:':'Owner:','Уровень':'Level','опыта':'XP','Пассивный доход':'Passive income','За клик по котику':'Per cat click','Перерождения':'Rebirths','Сытость':'Hunger','Настроение':'Mood','Энергия':'Energy','Чистота':'Cleanliness','Покормить':'Feed','Играть':'Play','Погладить':'Pet','Помыть':'Wash','Сон':'Sleep','Домой':'Home','Улучшения':'Upgrades','Коллекция':'Collection','Профиль':'Profile','Нажимай на котика — получай монетки и опыт!':'Tap the cat to earn coins and XP!'}:{'YOUR LITTLE FRIEND':'ТВОЙ МАЛЕНЬКИЙ ДРУГ','YOUR PET':'ДОМАШНИЙ ПИТОМЕЦ','Owner:':'Хозяин:','Level':'Уровень','XP':'опыта','Passive income':'Пассивный доход','Per cat click':'За клик по котику','Rebirths':'Перерождения','Hunger':'Сытость','Mood':'Настроение','Energy':'Энергия','Cleanliness':'Чистота','Feed':'Покормить','Play':'Играть','Pet':'Погладить','Wash':'Помыть','Sleep':'Сон','Home':'Домой','Upgrades':'Улучшения','Collection':'Коллекция','Profile':'Профиль','Tap the cat to earn coins and XP!':'Нажимай на котика — получай монетки и опыт!'};
+    const map=en?{'ТВОЙ МАЛЕНЬКИЙ ДРУГ':'YOUR LITTLE FRIEND','ДОМАШНИЙ ПИТОМЕЦ':'YOUR PET','Хозяин:':'Owner:','Уровень':'Level','опыта':'XP','Пассивный доход':'Passive income','За клик по котику':'Per cat click','Перерождения':'Rebirths','Сытость':'Hunger','Настроение':'Mood','Энергия':'Energy','Чистота':'Cleanliness','Покормить':'Feed','Играть':'Play','Погладить':'Pet','Помыть':'Wash','Сон':'Sleep','Домой':'Home','Магазин':'Shop','Коллекция':'Collection','Профиль':'Profile','Нажимай на котика — получай монетки и опыт!':'Tap the cat to earn coins and XP!'}:{'YOUR LITTLE FRIEND':'ТВОЙ МАЛЕНЬКИЙ ДРУГ','YOUR PET':'ДОМАШНИЙ ПИТОМЕЦ','Owner:':'Хозяин:','Level':'Уровень','XP':'опыта','Passive income':'Пассивный доход','Per cat click':'За клик по котику','Rebirths':'Перерождения','Hunger':'Сытость','Mood':'Настроение','Energy':'Энергия','Cleanliness':'Чистота','Feed':'Покормить','Play':'Играть','Pet':'Погладить','Wash':'Помыть','Sleep':'Сон','Home':'Домой','Upgrades':'Улучшения','Collection':'Коллекция','Profile':'Профиль','Tap the cat to earn coins and XP!':'Нажимай на котика — получай монетки и опыт!'};
     document.querySelectorAll('.app-shell, #intro').forEach(root=>{const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){let t=n.nodeValue;for(const [a,b] of Object.entries(map))t=t.split(a).join(b);n.nodeValue=t;}});
   }
   function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); applyLanguage(); }
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
   $('settingsBtn').onclick=settingsMenu;
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
+  const decorItems = [{"id":"wallpaper_pink","type":"wallpaper","name":"Обои «Клубничный крем»","emoji":"🌸","price":0,"desc":"Нежные розово-персиковые стены"},{"id":"wallpaper_sky","type":"wallpaper","name":"Обои «Голубое облако»","emoji":"☁️","price":450,"desc":"Пастельный небесно-голубой оттенок"},{"id":"wallpaper_lilac","type":"wallpaper","name":"Обои «Сиреневый сон»","emoji":"💜","price":700,"desc":"Тёплая сиреневая комната"},{"id":"sofa_basic","type":"sofa","name":"Диванчик «Зефир»","emoji":"🛋️","price":0,"desc":"Мягкий диванчик в едином стиле"},{"id":"sofa_mint","type":"sofa","name":"Диванчик «Мята»","emoji":"🛋️","price":900,"desc":"Мятная обивка и кремовые подушки"},{"id":"sofa_lilac","type":"sofa","name":"Диванчик «Лаванда»","emoji":"🛋️","price":1300,"desc":"Лавандовая обивка с мягкими формами"},{"id":"tv_basic","type":"tv","name":"Телевизор «Ретро»","emoji":"📺","price":0,"desc":"Маленький телевизор на тумбе"},{"id":"tv_pink","type":"tv","name":"Телевизор «Розовый»","emoji":"📺","price":850,"desc":"Телевизор с розовой рамкой"},{"id":"rug_rose","type":"rug","name":"Коврик «Розовый цветок»","emoji":"🌷","price":350,"desc":"Пушистый коврик на полу"},{"id":"painting_cat","type":"painting","name":"Картина «Котик»","emoji":"🖼️","price":500,"desc":"Милая картина над диваном"},{"id":"litter_peach","type":"litter","name":"Лоток «Персик»","emoji":"🐾","price":420,"desc":"Аккуратный кошачий лоток"},{"id":"plant_mini","type":"plant","name":"Цветок в горшочке","emoji":"🪴","price":300,"desc":"Небольшое комнатное растение"},{"id":"shelf_books","type":"shelf","name":"Полочка с книжками","emoji":"📚","price":650,"desc":"Уютная настенная полочка"}];
+  function renderRoomDecor(){
+    const scene=$('scene'); if(!scene)return;
+    const eq=state.decorEquipped||{};
+    scene.dataset.wallpaper=eq.wallpaper||'wallpaper_pink'; scene.dataset.sofa=eq.sofa||'sofa_basic'; scene.dataset.tv=eq.tv||'tv_basic';
+    ['rug','painting','litter','plant','shelf'].forEach(type=>{const el=scene.querySelector('.decor-'+type);if(el)el.hidden=!decorItems.some(d=>d.type===type&&d.id===eq[type]);});
+    const sofa=scene.querySelector('.room-sofa'); if(sofa)sofa.dataset.style=eq.sofa||'sofa_basic';
+    const tv=scene.querySelector('.decor-tv'); if(tv)tv.dataset.style=eq.tv||'tv_basic';
+  }
+  function decorShop(){
+    const groups=[['wallpaper','🎨 Обои'],['sofa','🛋️ Диваны'],['tv','📺 Телевизоры'],['rug','🧸 Коврики'],['painting','🖼️ Картины'],['litter','🐾 Лотки'],['plant','🪴 Растения'],['shelf','📚 Полочки']];
+    const cards=groups.map(([type,title])=>'<div class="decor-group"><h4>'+title+'</h4><div class="decor-grid">'+decorItems.filter(d=>d.type===type).map(d=>{const owned=state.decorOwned.includes(d.id),equipped=state.decorEquipped[type]===d.id;return '<article class="decor-card"><div class="decor-preview decor-'+d.type+'-preview">'+d.emoji+'</div><b>'+d.name+'</b><small>'+d.desc+'</small><button class="upgrade-buy" data-decor="'+d.id+'" '+(!owned&&state.coins<d.price?'disabled':'')+'>'+(equipped?'✓ Установлено':owned?'Установить':d.price===0?'Получить бесплатно':'Купить · '+d.price.toLocaleString('ru-RU')+' 🪙')+'</button></article>';}).join('')+'</div></div>').join('');
+    openModal('<h3>🏡 Магазин декора</h3><p class="modal-sub">Собери комнату в едином мягком стиле. Купленные вещи останутся навсегда — выбирай, что поставить.</p><div class="upgrade-wallet"><span>ТВОЙ БАЛАНС</span><b>🪙 '+state.coins.toLocaleString('ru-RU')+'</b></div>'+cards);
+    document.querySelectorAll('[data-decor]').forEach(b=>b.onclick=()=>{const d=decorItems.find(x=>x.id===b.dataset.decor);if(!d)return;const owned=state.decorOwned.includes(d.id);if(!owned){if(state.coins<d.price)return toast('Пока не хватает монеток 🪙');state.coins-=d.price;state.decorOwned.push(d.id);}state.decorEquipped[d.type]=d.id;save();render();decorShop();toast('Комната обновлена! ♡');});
+  }
   function shop() {
     const itemCard = it => {
       const lv = state.itemLevels[it.id] || 0;
@@ -337,7 +346,7 @@
     };
     const incomeCost = Math.floor(100 * Math.pow(2.5, state.incomeLevel));
     const clickCost = Math.floor(75 * Math.pow(2.4, state.clickLevel));
-    let html = '<h3>🛠️ Мастерская улучшений ✨</h3>' +
+    let html = '<h3>🛍️ Магазин и улучшения ✨</h3><button class="upgrade-buy decor-open" id="openDecorShop">🏡 Открыть магазин декора</button>' +
       '<p class="modal-sub">Прокачивай предметы по уровням. Стоимость каждого следующего уровня растёт, а уже купленные бонусы остаются навсегда — даже после перерождения.</p>' +
       '<div class="upgrade-wallet"><span>👛 ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
       '<div class="upgrade-section-title"><span>01</span><div><b>🧸 Предметы для котика</b><small>Постоянные бонусы к доходу и клику</small></div></div>' +
@@ -353,6 +362,7 @@
     document.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => upgradeItem(b.dataset.upgrade));
     $('incomeUpgrade').onclick = upgradeIncome;
     $('clickUpgrade').onclick = upgradeClick;
+    $('openDecorShop').onclick = decorShop;
   }
   function upgradeItem(id) {
     const it=items.find(x=>x.id===id); if(!it)return;
@@ -372,6 +382,7 @@
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
   function room() {
+    decorShop(); return;
     const ownedCount = items.filter(it => (state.itemLevels[it.id] || 0) > 0).length;
     const card = it => {
       const lv = state.itemLevels[it.id] || 0, owned = lv > 0;
@@ -604,7 +615,7 @@
     const now = Date.now();
     const elapsed = Math.max(0, now - state.needsAt);
     state.needsAt = now;
-    decayNeeds(elapsed, document.visibilityState === 'hidden');
+    decayNeeds();
     save(); render();
   },1000);
   const idleCatLines = ['Мур-р-р… ♡','Мяу!','Пур-пур-пур~','Мрр? Ты здесь?','Мяу-мяу, привет!','Так уютно…','*тихонько мурлычет*','Погладь меня ещё ♡','Мур! Хорошего дня!','Мяу, я тут!'];
@@ -622,7 +633,7 @@
     } else if(appWasHidden) {
       appWasHidden=false;
       const now=Date.now(), elapsed=Math.max(0,now-(state.needsAt||now));
-      if(elapsed>1000){decayNeeds(elapsed,true);state.needsAt=now;save();render();}
+      if(elapsed>1000){decayNeeds();state.needsAt=now;save();render();}
     }
   });
   if(tg && typeof tg.onEvent==='function'){
