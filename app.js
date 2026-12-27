@@ -44,13 +44,34 @@
     catch (e) { return fresh(); }
   }
   let state = load();
-  const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzxgbL6CYEv7VRpx8wPleYX2CeWKrz4D8PFih3rIP1SFd6ka_ZLvDVMWiwZYYl8gTY3Gw/exec';
+  // Заполним адрес Worker после создания Cloudflare. Пока оставлен резервный старый сервер,
+  // чтобы игра не потеряла синхронизацию до завершения настройки.
+  const CLOUDFLARE_API_URL = '';
+  const LEGACY_SERVER_URL = 'https://script.google.com/macros/s/AKfycbzxgbL6CYEv7VRpx8wPleYX2CeWKrz4D8PFih3rIP1SFd6ka_ZLvDVMWiwZYYl8gTY3Gw/exec';
   let cloudReady = false, cloudTimer = null, serverTimer = null, lastCloudWrite = 0, gameReady = false, serverReady = false;
   let serverSequence = 0;
   function serverRequest(action, data) {
+    const initData = tg && tg.initData;
+    if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
+
+    if (CLOUDFLARE_API_URL) {
+      return fetch(CLOUDFLARE_API_URL.replace(/\\/$/, '') + '/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, initData, data: data || null })
+      }).then(async response => {
+        let result;
+        try { result = await response.json(); }
+        catch (e) { throw new Error('Cloudflare вернул некорректный ответ'); }
+        if (!response.ok || !result || result.ok !== true) {
+          throw new Error(result && result.error || 'Ошибка Cloudflare API');
+        }
+        return result;
+      });
+    }
+
+    // Временный резерв до подключения Worker.
     return new Promise((resolve, reject) => {
-      const initData = tg && tg.initData;
-      if (!initData) return reject(new Error('Telegram initData недоступен'));
       const callbackName = '__tabbyReply' + (++serverSequence);
       const params = new URLSearchParams({action, initData, callback: callbackName});
       if (data) {
@@ -74,12 +95,12 @@
         finish(null, result);
       };
       script.onerror = () => finish(new Error('Не удалось подключиться к серверу сохранений'));
-      script.src = SERVER_URL + '?' + params.toString();
+      script.src = LEGACY_SERVER_URL + '?' + params.toString();
       document.head.appendChild(script);
     });
   }
   function queueCloudSave() {
-    return; // Сохранение ведётся только через Google Apps Script.
+    return; // Облачное сохранение выполняется через API.
     const cloud = tg && tg.CloudStorage;
     if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
     const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
@@ -328,7 +349,7 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через защищённое сохранение Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через защищённое облачное сохранение.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
@@ -495,7 +516,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
   window.addEventListener('pagehide',()=>{
     save();
-    // Google Apps Script — единственное облачное хранилище.
+    // Сохранение отправляется на подключённый облачный API.
   });
   render();
   startCloudSync();
