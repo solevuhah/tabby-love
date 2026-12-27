@@ -948,3 +948,11 @@ body.room-editor-open{overflow:hidden!important;overscroll-behavior:none}
     radial-gradient(ellipse at 53% 58%,#739778 0 19%,transparent 21%),
     linear-gradient(90deg,transparent 45%,#a87961 46% 54%,transparent 55%)!important;
 }
+
+/* New-player introduction wizard */
+.intro-card{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+.intro-step[hidden]{display:none!important}
+.intro-step{min-height:66px}
+.intro-step .text-input{margin:3px 0 8px}
+.intro-name-form .gender-choice{margin:8px 0 12px}
+#introStepNext{margin-top:12px}
