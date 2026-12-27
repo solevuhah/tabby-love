@@ -359,10 +359,24 @@
   }
 
   function coopLaunchToken() {
-    const fromTelegram = tg?.initDataUnsafe?.start_param || '';
-    const fromUrl = new URLSearchParams(window.location.search).get('tgWebAppStartParam') || '';
-    const match = String(fromTelegram || fromUrl).match(/^coop_([a-f0-9]{36})$/i);
-    return match ? match[1] : '';
+    const search = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(String(window.location.hash || '').replace(/^#/, '').replace(/^\?/, ''));
+    const initData = new URLSearchParams(tg?.initData || '');
+    const candidates = [
+      tg?.initDataUnsafe?.start_param,
+      initData.get('start_param'),
+      search.get('tgWebAppStartParam'),
+      search.get('startapp'),
+      search.get('start_param'),
+      hash.get('tgWebAppStartParam'),
+      hash.get('startapp'),
+      hash.get('start_param')
+    ];
+    for (const value of candidates) {
+      const match = String(value || '').trim().match(/^coop_([a-f0-9]{36})$/i);
+      if (match) return match[1].toLowerCase();
+    }
+    return '';
   }
 
   async function acceptCoopInvite(token) {
@@ -1174,8 +1188,24 @@
     applyOffline();
     updateLoginStreak();
     render();
-    if (Number(state.introVersion || 0) < 1) startIntro();
-    else $('intro').classList.remove('open');
+    // A player opening a co-op invitation is joining an existing kitten,
+    // not creating a second one. Skip the box animation and onboarding wizard.
+    // Only mark the intro as seen; never alter the pet, economy or shared progress.
+    if (coopLaunchToken()) {
+      if (Number(state.introVersion || 0) < 1) {
+        state.introVersion = 1;
+        state.onboardingDone = true;
+        if (!state.ownerName) {
+          state.ownerName = String(tg?.initDataUnsafe?.user?.first_name || '').trim().slice(0,18);
+        }
+        save();
+      }
+      $('intro').classList.remove('open');
+    } else if (Number(state.introVersion || 0) < 1) {
+      startIntro();
+    } else {
+      $('intro').classList.remove('open');
+    }
   }
   function validSave(value) {
     return value && typeof value === 'object' && Number.isFinite(Number(value.level)) &&
