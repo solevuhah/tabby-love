@@ -452,16 +452,23 @@
         let knownResetAt = 0;
         try { knownResetAt = Number(localStorage.getItem(RESET_KEY) || 0); } catch {}
         resetIsNewOnThisDevice = resetAt > knownResetAt;
-        if (resetIsNewOnThisDevice) {
-          // Новое поколение сброса: старые локальные данные больше не используются.
+        const localResetAt = Number(localState.globalResetAt || 0);
+        if (resetIsNewOnThisDevice || localResetAt !== resetAt) {
+          // Локальное сохранение от другого поколения сброса нельзя восстанавливать.
           state = fresh();
-        } else if (result.save && validSave(result.save)) {
+        } else if (result.save && validSave(result.save) &&
+                   Number(result.save.globalResetAt || 0) === resetAt) {
           state = normalizeState(result.save);
-        } else {
+        } else if (resetAt === 0) {
+          // До первого общего сброса разрешаем миграцию локального прогресса.
           state = localState;
+        } else {
+          // После общего сброса пустое облако означает новый старт, не старый localStorage.
+          state = fresh();
         }
 
         state.globalResetAt = resetAt;
+        state.last = Math.max(Date.now(), resetAt + 1);
         await serverRequest('save', state);
         try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
         serverReady = true;
