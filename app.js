@@ -40,59 +40,81 @@
     s.theme = 'dark'; return s;
   }
   function load() {
-    try { const old = JSON.parse(localStorage.getItem(KEY)); return old ? normalizeState(old) : fresh(); }
-    catch (e) { return fresh(); }
+    try {
+      const current = localStorage.getItem(KEY);
+      const legacy = current ? null : localStorage.getItem('tabby-love-save-v3');
+      const raw = current || legacy;
+      return raw ? normalizeState(JSON.parse(raw)) : fresh();
+    } catch (e) { return fresh(); }
   }
   let state = load();
-  // Основное облачное сохранение — Telegram CloudStorage, отдельно для каждого аккаунта.
-  const CLOUD_SAVE_KEY = 'tabby_love_save_v1';
-  let serverTimer = null, gameReady = false, serverReady = false, cloudUnavailable = false;
-  let serverSaveInFlight = false, serverSavePending = false;
-  let lastCloudSaveWarning = 0;
-  function telegramCloudGet() {
+  // Единственное облачное хранилище — прежний Google Apps Script backend.
+  const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzxgbL6CYEv7VRpx8wPleYX2CeWKrz4D8PFih3rIP1SFd6ka_ZLvDVMWiwZYYl8gTY3Gw/exec';
+  let serverTimer = null, gameReady = false, serverReady = false;
+  let serverSequence = 0, serverSaveInFlight = false, serverSavePending = false;
+  let lastServerWarning = 0;
+
+  function serverRequest(action, data) {
     return new Promise((resolve, reject) => {
-      const storage = tg && tg.CloudStorage;
-      if (!storage || typeof storage.getItem !== 'function') return reject(new Error('Telegram CloudStorage недоступно'));
-      storage.getItem(CLOUD_SAVE_KEY, (error, value) => {
-        if (error) reject(error);
-        else resolve(value || '');
-      });
+      const initData = tg && tg.initData;
+      if (!initData) return reject(new Error('Telegram initData недоступен'));
+      const callbackName = '__tabbyReply' + (++serverSequence);
+      const params = new URLSearchParams({action, initData, callback: callbackName});
+      if (data) {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+          .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
+        params.set('data', encoded);
+      }
+      const script = document.createElement('script');
+      let settled = false;
+      const finish = (err, result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        delete window[callbackName];
+        script.remove();
+        if (err) reject(err); else resolve(result);
+      };
+      const timer = setTimeout(() => finish(new Error('Сервер сохранений не ответил за 15 секунд')), 15000);
+      window[callbackName] = result => {
+        if (!result || result.ok !== true) return finish(new Error(result && result.error || 'Ошибка сервера сохранений'));
+        finish(null, result);
+      };
+      script.onerror = () => finish(new Error('Не удалось подключиться к Google Apps Script'));
+      script.src = SERVER_URL + '?' + params.toString();
+      document.head.appendChild(script);
     });
   }
-  function telegramCloudSet(value) {
-    return new Promise((resolve, reject) => {
-      const storage = tg && tg.CloudStorage;
-      if (!storage || typeof storage.setItem !== 'function') return reject(new Error('Telegram CloudStorage недоступно'));
-      storage.setItem(CLOUD_SAVE_KEY, value, error => error ? reject(error) : resolve(true));
-    });
-  }
+
   function queueServerSave(options = {}) {
     if (!serverReady) return;
     serverSavePending = true;
     if (serverTimer) clearTimeout(serverTimer);
-    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1200);
+    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1400);
   }
+
   async function flushServerSave() {
     serverTimer = null;
     if (!serverReady || serverSaveInFlight || !serverSavePending) return;
     serverSaveInFlight = true;
     serverSavePending = false;
-    const snapshot = JSON.stringify(normalizeState(JSON.parse(JSON.stringify(state))));
+    const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
     try {
-      await telegramCloudSet(snapshot);
+      await serverRequest('save', snapshot);
     } catch (e) {
-      console.warn('Telegram CloudStorage save failed:', e);
+      console.warn('Google Apps Script save failed:', e);
       serverSavePending = true;
       const now = Date.now();
-      if (now - lastCloudSaveWarning > 30000) {
-        lastCloudSaveWarning = now;
-        toast('Telegram не подтвердил облачное сохранение. Повторим попытку позже.');
+      if (now - lastServerWarning > 30000) {
+        lastServerWarning = now;
+        toast('Не удалось подтвердить облачное сохранение. Повторим попытку.');
       }
     } finally {
       serverSaveInFlight = false;
       if (serverSavePending && !serverTimer) serverTimer = setTimeout(flushServerSave, 5000);
     }
   }
+
   function save() {
     state.last = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -431,43 +453,35 @@
   }
   async function startCloudSync() {
     serverReady = false;
-    if (tg && tg.CloudStorage) {
+    const localState = normalizeState(JSON.parse(JSON.stringify(state)));
+    const hasInitData = !!(tg && tg.initData);
+
+    if (hasInitData) {
       try {
-        const raw = await telegramCloudGet();
-        if (raw) {
-          const cloudSave = JSON.parse(raw);
-          if (!validSave(cloudSave)) throw new Error('Сохранение в Telegram CloudStorage повреждено');
-          state = normalizeState(cloudSave);
+        const result = await serverRequest('load');
+        if (result.save && validSave(result.save)) {
+          state = normalizeState(result.save);
         } else {
-          // Первое подключение CloudStorage: переносим существующий локальный прогресс,
-          // а не затираем его новой игрой.
-          let localSave = null;
-          try {
-            const localRaw = localStorage.getItem(KEY);
-            if (localRaw) {
-              const parsed = JSON.parse(localRaw);
-              if (validSave(parsed)) localSave = normalizeState(parsed);
-            }
-          } catch (migrationError) {
-            console.warn('Could not read local save for Telegram migration:', migrationError);
-          }
-          state = localSave || fresh();
-          await telegramCloudSet(JSON.stringify(state));
+          // Если облако пустое, переносим локальный прогресс в Google Apps Script.
+          state = localState;
+          await serverRequest('save', state);
         }
         serverReady = true;
       } catch (e) {
-        console.warn('Tabby Love Telegram CloudStorage unavailable:', e);
-        cloudUnavailable = true;
-        state = load();
+        console.warn('Tabby Love Google Apps Script sync unavailable:', e);
+        state = localState;
       }
     } else {
-      console.warn('Telegram CloudStorage is unavailable; using local device save.');
-      cloudUnavailable = true;
-      state = load();
+      // Вне Telegram игра продолжает работать с локальным сохранением.
+      state = localState;
+      console.warn('Telegram initData недоступен: используется локальное сохранение устройства.');
     }
+
     finishGame();
     save();
-    if (cloudUnavailable) toast('Облако Telegram недоступно: пока используется сохранение на устройстве.');
+    if (!serverReady && hasInitData) {
+      toast('Облачный сервер пока недоступен — прогресс временно сохраняется на устройстве.');
+    }
   } setInterval(()=>{
     if (!gameReady) return;
     const earned = incomePerSecond();
