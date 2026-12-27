@@ -345,7 +345,7 @@
     });
     const sofa=scene.querySelector('.room-sofa'); if(sofa){sofa.dataset.style=eq.sofa||'';applyDecorLayout('sofa',sofa);}
     const tv=scene.querySelector('.decor-tv'); if(tv){tv.dataset.style=eq.tv||'';applyDecorLayout('tv',tv);}
-    const table=scene.querySelector('.decor-tv-table'); if(table)table.hidden=!eq.tv || !state.decorOwned.includes(eq.tv); const pet=$('petWrap');if(pet){pet.style.scale=String(state.petScale||1);applyDecorLayout('pet',pet);}
+    const table=scene.querySelector('.decor-tv-table'); if(table)table.hidden=!eq.tv || !state.decorOwned.includes(eq.tv); const pet=$('petWrap');if(pet){pet.style.scale=String(state.petScale||1);applyDecorLayout('pet',pet);} applyAllRoomLayouts();
   }
   function decorShopMarkup(){
     const groups=[['wallpaper','🎨 Обои'],['sofa','🛋️ Диваны'],['tv','📺 Телевизоры'],['rug','🧸 Коврики'],['painting','🖼️ Картины'],['litter','🐾 Лотки'],['plant','🪴 Растения'],['shelf','📚 Полочки']];
@@ -536,18 +536,21 @@
   }
   $('renameBtn').onclick=rename;
   const editor=$('roomEditor'), scene=$('scene'), sizeInput=$('editorSize');
-  let roomEditing=false, dragObject=null, dragStart=null, selectedKey=null;
-  const editNodes={pet:$('petWrap'),sofa:scene.querySelector('.room-sofa'),tv:scene.querySelector('.decor-tv'),rug:scene.querySelector('.decor-rug'),painting:scene.querySelector('.decor-painting'),litter:scene.querySelector('.decor-litter'),plant:scene.querySelector('.decor-plant'),shelf:scene.querySelector('.decor-shelf')};
-  const editNames={pet:'🐱 Котик',sofa:'🛋️ Диван',tv:'📺 Телевизор',rug:'🌷 Коврик',painting:'🖼️ Картина',litter:'🐾 Лоток',plant:'🪴 Растение',shelf:'📚 Полка'};
-  function selectEditObject(key){const el=editNodes[key];if(!el||el.hidden)return;selectedKey=key;Object.values(editNodes).forEach(n=>n&&n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=editNames[key];const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet'?(state.petScale||1):(p.scale||1))*100);}
-  sizeInput.oninput=()=>{if(!selectedKey)return;const el=editNodes[selectedKey],v=Number(sizeInput.value)/100;if(selectedKey==='pet')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
-  function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');Object.values(editNodes).forEach(n=>n&&n.classList.remove('edit-selected'));selectedKey=null;save();}
-  $('editRoomBtn').onclick=()=>{roomEditing=!roomEditing;if(!roomEditing){finishRoomEdit();return;}editor.hidden=false;scene.classList.add('room-editing');$('editorSelected').textContent='Нажми на предмет';Object.values(editNodes).forEach(n=>n&&n.classList.remove('edit-selected'));};
+  let roomEditing=false,dragObject=null,dragStart=null,selectedKey=null;
+  const roomLabels={'window':'Окно','decor-tv-table':'Столик под ТВ','decor-tv':'Телевизор','decor-rug':'Коврик','decor-painting':'Картина','decor-litter':'Лоток','decor-plant':'Растение','decor-shelf':'Полка','room-sofa':'Диван','pet-wrap':'Котик','scene-tag':'Надпись о котике','speech':'Диалог котика'};
+  function roomObjectKey(el){if(!el)return null;return el.dataset.roomKey||el.id||[...el.classList].find(c=>roomLabels[c])||null;}
+  function roomObjectLabel(key){return roomLabels[key]||'Объект комнаты';}
+  function applyAllRoomLayouts(){if(!scene)return;Array.from(scene.children).forEach(el=>{const key=roomObjectKey(el);if(!key)return;const p=state.decorLayout[key];if(p){if(Number.isFinite(p.x)&&Number.isFinite(p.y)){el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.right='auto';el.style.bottom='auto';}if(Number.isFinite(p.scale))el.style.scale=String(Math.max(.5,Math.min(2,p.scale)));}});}
+  function selectEditObject(key,el){if(!el)return;selectedKey=key;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=roomObjectLabel(key);const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet-wrap'?(state.petScale||1):(p.scale||1))*100);}
+  sizeInput.oninput=()=>{if(!selectedKey)return;const el=Array.from(scene.children).find(n=>roomObjectKey(n)===selectedKey);const v=Number(sizeInput.value)/100;if(selectedKey==='pet-wrap')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
+  function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
+  $('editRoomBtn').onclick=()=>{roomEditing=!roomEditing;if(!roomEditing){finishRoomEdit();return;}editor.hidden=false;scene.classList.add('room-editing');$('editorSelected').textContent='Нажми на любой объект';};
   $('finishRoomEdit').onclick=finishRoomEdit;
-  scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;const key=Object.keys(editNodes).find(k=>editNodes[k]&&!editNodes[k].hidden&&(editNodes[k]===e.target||editNodes[k].contains(e.target)));if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key);dragObject=editNodes[key];const rect=scene.getBoundingClientRect(),r=dragObject.getBoundingClientRect();dragStart={x:e.clientX,y:e.clientY,left:r.left,top:r.top,rect};scene.setPointerCapture(e.pointerId);},true);
-  scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const x=Math.max(0,Math.min(100,(dragStart.left+e.clientX-dragStart.x-dragStart.rect.left)/dragStart.rect.width*100)),y=Math.max(0,Math.min(100,(dragStart.top+e.clientY-dragStart.y-dragStart.rect.top)/dragStart.rect.height*100));dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
+  scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);dragObject=el;const sr=scene.getBoundingClientRect(),r=el.getBoundingClientRect();dragStart={grabX:e.clientX-r.left,grabY:e.clientY-r.top,transformX:r.left-sr.left-el.offsetLeft,transformY:r.top-sr.top-el.offsetTop,sceneRect:sr};scene.setPointerCapture(e.pointerId);},true);
+  scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const px=e.clientX-dragStart.sceneRect.left-dragStart.grabX-dragStart.transformX,py=e.clientY-dragStart.sceneRect.top-dragStart.grabY-dragStart.transformY;const x=Math.max(0,Math.min(100,px/dragStart.sceneRect.width*100)),y=Math.max(0,Math.min(100,py/dragStart.sceneRect.height*100));dragObject.style.position='absolute';dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
   const stopRoomDrag=()=>{if(dragObject){dragObject=null;dragStart=null;save();}};
-  scene.addEventListener('pointerup',stopRoomDrag,true);scene.addEventListener('pointercancel',stopRoomDrag,true);  function daily() {
+  scene.addEventListener('pointerup',stopRoomDrag,true);scene.addEventListener('pointercancel',stopRoomDrag,true);
+  function daily() {
     const today=new Date().toDateString();
     if(state.careDay!==today){state.careDay=today;state.careDone=false;}
     if(state.careDone)return toast('Ты уже позаботилась о котике сегодня ♡');
