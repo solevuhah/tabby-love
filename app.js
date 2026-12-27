@@ -38,7 +38,7 @@
     s.catSkin = images[s.catSkin] ? s.catSkin : 'normal';
     s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
     s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
-    s.theme = ['pink','outline','white','amoled'].includes(s.theme) ? s.theme : 'pink'; s.lang = s.lang === 'en' ? 'en' : 'ru'; return s;
+    s.theme = ['pink','white','amoled'].includes(s.theme) ? s.theme : (s.theme === 'outline' ? 'pink' : 'pink'); s.lang = s.lang === 'en' ? 'en' : 'ru'; return s;
   }
   function load() {
     try {
@@ -218,7 +218,7 @@
     $('petWrap').classList.remove('bounce'); void $('petWrap').offsetWidth; $('petWrap').classList.add('bounce');
   }
   function applyTheme() {
-    const colors={pink:['#100d13','#171019'],outline:['#080808','#080808'],white:['#f7f7f7','#ffffff'],amoled:['#000000','#000000']};
+    const colors={pink:['#100d13','#171019'],white:['#f7f7f7','#ffffff'],amoled:['#000000','#000000']};
     const pair=colors[state.theme]||colors.pink;
     if(tg){try{tg.setBackgroundColor(pair[0]);tg.setHeaderColor(pair[1]);}catch(e){}}
   }
@@ -307,7 +307,7 @@
   petImage.setAttribute('aria-label','Нажми, чтобы получить монетки');
   function settingsMenu() {
     const en=state.lang==='en';
-    const themes=[['pink','🩷',en?'Black & pink':'Чёрно-розовая',en?'Soft pink accents':'Мягкие розовые акценты'],['outline','🤍',en?'Black & white':'Чёрно-белая',en?'White outlines everywhere':'Белые обводки везде'],['white','☀️',en?'White':'Белая',en?'Light interface':'Светлый интерфейс'],['amoled','🌑','AMOLED',en?'Pure black background':'Абсолютно чёрный фон']];
+    const themes=[['pink','🩷',en?'Black & pink':'Чёрно-розовая',en?'Soft pink accents':'Мягкие розовые акценты'],['white','☀️',en?'White':'Светлая',en?'Light interface':'Светлый интерфейс'],['amoled','🌑','AMOLED',en?'Pure black, white text and pink accents':'Чёрный фон, белый текст и розовые акценты']];
     openModal('<h3>⚙️ '+(en?'Settings':'Настройки')+'</h3><p class="modal-sub">'+(en?'Personalize your game. Changes are saved automatically.':'Настрой игру под себя. Все изменения сохраняются автоматически.')+'</p>'+
       '<section class="settings-section"><h4>🎨 '+(en?'Game theme':'Тема всей игры')+'</h4><div class="theme-options">'+themes.map(t=>'<button class="theme-option '+(state.theme===t[0]?'selected':'')+'" data-theme-choice="'+t[0]+'"><span class="theme-emoji">'+t[1]+'</span><span class="theme-copy"><b>'+t[2]+'</b><small>'+t[3]+'</small></span><span class="theme-check">'+(state.theme===t[0]?'✓':'')+'</span></button>').join('')+'</div></section>'+
       '<section class="settings-section"><h4>🌐 '+(en?'Language':'Язык')+'</h4><div class="settings-language"><button class="theme-option '+(!en?'selected':'')+'" data-lang="ru">🇷🇺 Русский <span>'+(en?'':'✓')+'</span></button><button class="theme-option '+(en?'selected':'')+'" data-lang="en">🇬🇧 English <span>'+(en?'✓':'')+'</span></button></div></section>'+
