@@ -368,7 +368,7 @@
     });
   }
   function roomCustomize(){
-    roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');
+    roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;document.body.classList.remove('room-edit-mode');scene.classList.remove('room-editing');
     scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;
     openModal('<h3>🏡 Комната</h3><p class="modal-sub">Выбирай мебель и украшения, затем нажми «Редактировать расположение», чтобы двигать предметы.</p>'+decorShopMarkup()+
       '<button class="primary-btn" id="startRoomEdit" style="width:100%;margin-top:12px">✥ Редактировать расположение</button>'+
@@ -376,7 +376,7 @@
     bindDecorShop();
     $('startRoomEdit').onclick=()=>{
       $('modal').classList.remove('open');
-      roomEditing=true;editor.hidden=false;scene.classList.add('room-editing');
+      roomEditing=true;editor.hidden=false;document.body.classList.add('room-edit-mode');scene.classList.add('room-editing');
       $('editorSelected').textContent='Нажми на предмет';
     };
     $('askRoomRestore').onclick=()=>{
@@ -570,7 +570,7 @@
   function applyAllRoomLayouts(){if(!scene)return;const sr=scene.getBoundingClientRect();roomSceneObjects().forEach(el=>{const key=roomObjectKey(el),p=state.decorLayout[key];if(!p)return;if(Number.isFinite(p.dx)&&Number.isFinite(p.dy))el.style.translate=(p.dx/100*sr.width)+'px '+(p.dy/100*sr.height)+'px';if(Number.isFinite(p.scale))el.style.scale=String(Math.max(.5,Math.min(2,p.scale)));});}
   function selectEditObject(key,el){if(!el)return;selectedKey=key;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=roomObjectLabel(key);const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet'?(state.petScale||1):(p.scale||1))*100);}
   sizeInput.oninput=()=>{if(!selectedKey)return;const el=roomSceneObjects().find(n=>roomObjectKey(n)===selectedKey),v=Number(sizeInput.value)/100;if(selectedKey==='pet')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
-  function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
+  function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;document.body.classList.remove('room-edit-mode');scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
   $('editRoomBtn').onclick=()=>roomCustomize();$('finishRoomEdit').onclick=finishRoomEdit;
   $('roomStock').onclick=()=>{openModal('<h3>↩ Восстановить комнату?</h3><p class="modal-sub">Вернуть стандартный вид комнаты и сбросить все перемещения и размеры? Купленные предметы и игровой прогресс сохранятся.</p><div class="quick-row"><button class="upgrade-buy" id="cancelRoomRestoreEdit">Нет</button><button class="primary-btn" id="confirmRoomRestoreEdit">Да, восстановить</button></div>');$('cancelRoomRestoreEdit').onclick=()=>{$('modal').classList.remove('open');};$('confirmRoomRestoreEdit').onclick=()=>{state.decorEquipped={wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'};state.decorLayout={};state.petScale=1;roomSceneObjects().forEach(el=>{el.style.translate='';el.style.scale='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';});save();render();$('modal').classList.remove('open');$('editorSelected').textContent='Нажми на предмет';$('editorSize').value=100;toast('Комната восстановлена по умолчанию');};};
   scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);const sr=scene.getBoundingClientRect(),p=state.decorLayout[key]||{},cs=getComputedStyle(el),tr=cs.translate.split(/\\s+/),tx=tr[0]==='none'?0:(parseFloat(tr[0])||0),ty=tr[1]==='none'?0:(parseFloat(tr[1])||0);dragObject=el;dragStart={pointerX:e.clientX,pointerY:e.clientY,baseX:Number.isFinite(p.dx)?p.dx/100*sr.width:tx,baseY:Number.isFinite(p.dy)?p.dy/100*sr.height:ty,sceneRect:sr,key};try{scene.setPointerCapture(e.pointerId);}catch(_){}},true);
