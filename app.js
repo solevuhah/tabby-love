@@ -688,6 +688,7 @@
       roomEditorPlaceholder.parentNode.insertBefore(scene,roomEditorPlaceholder);
       roomEditorPlaceholder.remove();
       roomEditorPlaceholder=null;
+      applyAllRoomLayouts();
     }
     roomEditorOverlay.hidden=true;
     document.body.classList.remove('room-editor-open');
@@ -696,8 +697,9 @@
   }
   function finishRoomDrag(){
     if(!activeRoomDrag)return;
-    try{if(scene.hasPointerCapture(activeRoomDrag.pointerId))scene.releasePointerCapture(activeRoomDrag.pointerId);}catch(_){}
+    const drag=activeRoomDrag;
     activeRoomDrag=null;
+    try{if(scene.hasPointerCapture(drag.pointerId))scene.releasePointerCapture(drag.pointerId);}catch(_){}
     save();
   }
 
