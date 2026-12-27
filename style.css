@@ -817,3 +817,6 @@ body[data-theme="amoled"] .scene{
 .scene[data-tv="tv_pink"] .decor-tv{border-color:#c779a1!important;background:linear-gradient(145deg,#f8d5e6,#d89fbe 60%,#efc4d8)!important}
 .room-sofa[data-style="sofa_mint"] .sofa-back,.room-sofa[data-style="sofa_mint"] .sofa-seat,.room-sofa[data-style="sofa_mint"] .sofa-arm{background:linear-gradient(145deg,#c8e2d5,#8db8a6)!important}
 .room-sofa[data-style="sofa_lilac"] .sofa-back,.room-sofa[data-style="sofa_lilac"] .sofa-seat,.room-sofa[data-style="sofa_lilac"] .sofa-arm{background:linear-gradient(145deg,#dfcce9,#ae91c1)!important}
+
+/* Ensure unequipped decor is hidden even where legacy display rules exist. */
+.scene .room-sofa[hidden],.scene .decor-tv[hidden],.scene .decor-tv-table[hidden],.scene .decor-rug[hidden],.scene .decor-painting[hidden],.scene .decor-litter[hidden],.scene .decor-plant[hidden],.scene .decor-shelf[hidden]{display:none!important}
