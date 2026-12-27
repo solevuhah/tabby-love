@@ -38,7 +38,7 @@ async function verifyInitData(initData, botToken) {
 
   try {
     const user = JSON.parse(params.get("user") || "{}");
-    return user.id ? String(user.id) : null;
+    return user.id ? { id: String(user.id), firstName: String(user.first_name || ''), username: String(user.username || '') } : null;
   } catch {
     return null;
   }
@@ -99,6 +99,84 @@ async function handleWebhook(request, env) {
   return new Response("ok");
 }
 
+
+let coopSchemaPromise = null;
+
+async function ensureCoopTables(env) {
+  if (!coopSchemaPromise) {
+    coopSchemaPromise = (async () => {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS coop_sessions (id TEXT PRIMARY KEY, member_a_id TEXT NOT NULL, member_b_id TEXT NOT NULL, save_json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, tick_owner_id TEXT, tick_lease_until INTEGER NOT NULL DEFAULT 0)").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS coop_members (telegram_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, role TEXT NOT NULL, display_name TEXT NOT NULL, last_seen INTEGER NOT NULL)").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS coop_invites (token TEXT PRIMARY KEY, inviter_id TEXT NOT NULL, inviter_name TEXT NOT NULL, save_json TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER, accepted_by TEXT)").run();
+      await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_coop_members_session ON coop_members(session_id)").run();
+      await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_coop_invites_inviter ON coop_invites(inviter_id, expires_at)").run();
+    })().catch(error => { coopSchemaPromise = null; throw error; });
+  }
+  return coopSchemaPromise;
+}
+
+function randomToken(bytes = 18) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return [...data].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function safeDisplayName(value) {
+  return String(value || "Игрок").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 32) || "Игрок";
+}
+
+function validCoopSave(value) {
+  return value && typeof value === "object" &&
+    Number.isFinite(Number(value.level)) && Number(value.level) >= 1 &&
+    Number.isFinite(Number(value.coins)) && Number(value.coins) >= 0;
+}
+
+async function getCoopSession(env, userId, now, touch = true) {
+  const member = await env.DB.prepare(
+    "SELECT session_id, role FROM coop_members WHERE telegram_id = ?"
+  ).bind(userId).first();
+  if (!member) return null;
+
+  if (touch) await env.DB.prepare(
+    "UPDATE coop_members SET last_seen = ? WHERE telegram_id = ?"
+  ).bind(now, userId).run();
+
+  let session = await env.DB.prepare(
+    "SELECT id, member_a_id, member_b_id, save_json, created_at, updated_at, tick_owner_id, tick_lease_until FROM coop_sessions WHERE id = ?"
+  ).bind(member.session_id).first();
+  if (!session) {
+    await env.DB.prepare("DELETE FROM coop_members WHERE telegram_id = ?").bind(userId).run();
+    return null;
+  }
+
+  // Only one open client advances passive income and needs. A short renewable
+  // lease automatically moves to the other partner if the current leader closes.
+  if (Number(session.tick_lease_until || 0) <= now || session.tick_owner_id === userId) {
+    await env.DB.prepare(
+      "UPDATE coop_sessions SET tick_owner_id = ?, tick_lease_until = ? WHERE id = ? AND (tick_lease_until <= ? OR tick_owner_id = ?)"
+    ).bind(userId, now + 7000, session.id, now, userId).run();
+    session = await env.DB.prepare(
+      "SELECT id, member_a_id, member_b_id, save_json, created_at, updated_at, tick_owner_id, tick_lease_until FROM coop_sessions WHERE id = ?"
+    ).bind(member.session_id).first();
+  }
+
+  const partnerId = session.member_a_id === userId ? session.member_b_id : session.member_a_id;
+  const partner = await env.DB.prepare(
+    "SELECT display_name FROM coop_members WHERE telegram_id = ? AND session_id = ?"
+  ).bind(partnerId, session.id).first();
+
+  let saved = null;
+  try { saved = JSON.parse(session.save_json); } catch {}
+  return {
+    sessionId: session.id,
+    partnerName: partner?.display_name || "Игрок",
+    save: saved,
+    startedAt: Number(session.created_at || now),
+    updatedAt: Number(session.updated_at || now),
+    isTickOwner: session.tick_owner_id === userId
+  };
+}
+
 async function handleApi(request, env) {
   if (request.method !== "POST") return response({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -106,8 +184,11 @@ async function handleApi(request, env) {
   try { body = await request.json(); }
   catch { return response({ ok: false, error: "BAD_JSON" }, 400); }
 
-  const userId = await verifyInitData(body.initData, env.BOT_TOKEN);
+  const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+  const userId = user?.id;
   if (!userId) return response({ ok: false, error: "AUTH_FAILED" }, 401);
+  const displayName = safeDisplayName(user.firstName || user.username || body.displayName || "Игрок");
+  await ensureCoopTables(env);
 
   if (body.action === "load") {
     const row = await env.DB.prepare("SELECT save_json, updated_at FROM players WHERE telegram_id = ?").bind(userId).first();
@@ -154,6 +235,126 @@ async function handleApi(request, env) {
     ).bind(userId, encoded, Date.now()).run();
 
     return response({ ok: true });
+  }
+
+
+  if (body.action === "coop_status") {
+    const current = await getCoopSession(env, userId, Date.now());
+    return response({ ok: true, session: current });
+  }
+
+  if (body.action === "coop_create_invite") {
+    const current = await getCoopSession(env, userId, Date.now(), false);
+    if (current) return response({ ok: false, error: "ALREADY_IN_COOP" }, 409);
+    const gameSave = body.data;
+    if (!validCoopSave(gameSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
+    const encoded = JSON.stringify(gameSave);
+    if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
+    const token = randomToken(18);
+    const now = Date.now();
+    await env.DB.prepare(
+      "INSERT INTO coop_invites (token, inviter_id, inviter_name, save_json, created_at, expires_at, used_at, accepted_by) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)"
+    ).bind(token, userId, displayName, encoded, now, now + 86400000).run();
+    return response({ ok: true, token, expiresAt: now + 86400000 });
+  }
+
+  if (body.action === "coop_preview_invite") {
+    const token = String(body.token || "");
+    if (!/^[a-f0-9]{36}$/.test(token)) return response({ ok: false, error: "INVITE_INVALID" }, 400);
+    const invite = await env.DB.prepare(
+      "SELECT inviter_id, inviter_name, expires_at, used_at FROM coop_invites WHERE token = ?"
+    ).bind(token).first();
+    if (!invite || Number(invite.expires_at) <= Date.now() || invite.used_at) {
+      return response({ ok: false, error: "INVITE_EXPIRED" }, 410);
+    }
+    if (invite.inviter_id === userId) return response({ ok: false, error: "INVITE_SELF" }, 400);
+    const inviterMember = await env.DB.prepare(
+      "SELECT telegram_id FROM coop_members WHERE telegram_id = ?"
+    ).bind(invite.inviter_id).first();
+    const inviteeMember = await env.DB.prepare(
+      "SELECT telegram_id FROM coop_members WHERE telegram_id = ?"
+    ).bind(userId).first();
+    if (inviterMember || inviteeMember) return response({ ok: false, error: "PLAYER_ALREADY_IN_COOP" }, 409);
+    return response({ ok: true, inviterName: invite.inviter_name });
+  }
+
+  if (body.action === "coop_accept_invite") {
+    const token = String(body.token || "");
+    if (!/^[a-f0-9]{36}$/.test(token)) return response({ ok: false, error: "INVITE_INVALID" }, 400);
+    const now = Date.now();
+    const invite = await env.DB.prepare(
+      "SELECT inviter_id, inviter_name, save_json, expires_at, used_at FROM coop_invites WHERE token = ?"
+    ).bind(token).first();
+    if (!invite || Number(invite.expires_at) <= now || invite.used_at) {
+      return response({ ok: false, error: "INVITE_EXPIRED" }, 410);
+    }
+    if (invite.inviter_id === userId) return response({ ok: false, error: "INVITE_SELF" }, 400);
+    const inviterMember = await env.DB.prepare("SELECT telegram_id FROM coop_members WHERE telegram_id = ?").bind(invite.inviter_id).first();
+    const inviteeMember = await env.DB.prepare("SELECT telegram_id FROM coop_members WHERE telegram_id = ?").bind(userId).first();
+    if (inviterMember || inviteeMember) return response({ ok: false, error: "PLAYER_ALREADY_IN_COOP" }, 409);
+    const claimed = await env.DB.prepare(
+      "UPDATE coop_invites SET used_at = ?, accepted_by = ? WHERE token = ? AND used_at IS NULL AND expires_at > ?"
+    ).bind(now, userId, token, now).run();
+    if (!claimed.meta.changes) return response({ ok: false, error: "INVITE_EXPIRED" }, 410);
+
+    const sessionId = randomToken(16);
+    const encodedSeed = invite.save_json;
+    try {
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO coop_sessions (id, member_a_id, member_b_id, save_json, created_at, updated_at, tick_owner_id, tick_lease_until) VALUES (?, ?, ?, ?, ?, ?, ?, 0)"
+        ).bind(sessionId, invite.inviter_id, userId, encodedSeed, now, now, invite.inviter_id),
+        env.DB.prepare(
+          "INSERT INTO coop_members (telegram_id, session_id, role, display_name, last_seen) VALUES (?, ?, 'owner', ?, ?)"
+        ).bind(invite.inviter_id, sessionId, invite.inviter_name, now),
+        env.DB.prepare(
+          "INSERT INTO coop_members (telegram_id, session_id, role, display_name, last_seen) VALUES (?, ?, 'partner', ?, ?)"
+        ).bind(userId, sessionId, displayName, now)
+      ]);
+    } catch (error) {
+      await env.DB.prepare(
+        "UPDATE coop_invites SET used_at = NULL, accepted_by = NULL WHERE token = ? AND accepted_by = ?"
+      ).bind(token, userId).run();
+      return response({ ok: false, error: "PLAYER_ALREADY_IN_COOP" }, 409);
+    }
+    const current = await getCoopSession(env, userId, now);
+    return response({ ok: true, session: current });
+  }
+
+  if (body.action === "coop_save") {
+    const sessionId = String(body.sessionId || "");
+    const membership = await env.DB.prepare(
+      "SELECT session_id FROM coop_members WHERE telegram_id = ?"
+    ).bind(userId).first();
+    if (!membership || membership.session_id !== sessionId) {
+      return response({ ok: false, error: "COOP_SESSION_ENDED" }, 410);
+    }
+    const gameSave = body.data;
+    if (!validCoopSave(gameSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
+    const encoded = JSON.stringify(gameSave);
+    if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
+    const now = Date.now();
+    await env.DB.prepare(
+      "UPDATE coop_sessions SET save_json = ?, updated_at = ? WHERE id = ?"
+    ).bind(encoded, now, sessionId).run();
+    return response({ ok: true, updatedAt: now });
+  }
+
+  if (body.action === "coop_leave") {
+    const membership = await env.DB.prepare(
+      "SELECT session_id FROM coop_members WHERE telegram_id = ?"
+    ).bind(userId).first();
+    if (!membership) return response({ ok: true, left: false });
+    const members = await env.DB.prepare(
+      "SELECT telegram_id FROM coop_members WHERE session_id = ?"
+    ).bind(membership.session_id).all();
+    const ids = (members.results || []).map(row => row.telegram_id);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM coop_invites WHERE inviter_id IN (SELECT telegram_id FROM coop_members WHERE session_id = ?)").bind(membership.session_id),
+      env.DB.prepare("DELETE FROM coop_members WHERE session_id = ?").bind(membership.session_id),
+      env.DB.prepare("DELETE FROM coop_sessions WHERE id = ?").bind(membership.session_id)
+    ]);
+    return response({ ok: true, left: true });
   }
 
   return response({ ok: false, error: "UNKNOWN_ACTION" }, 400);
