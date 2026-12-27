@@ -761,3 +761,59 @@ body[data-theme="amoled"] .scene{
   .scene{height:clamp(122px,21vh,150px)!important}
   .actions button{min-height:49px!important;padding:6px 2px!important;font-size:9px!important}
 }
+
+
+/* Home screen fills the space down to the fixed bottom navigation. */
+@media(max-width:600px){
+  html,body{height:100%;min-height:100%;overflow:hidden!important}
+  .app-shell{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:calc(8px + env(safe-area-inset-top)) 10px calc(76px + env(safe-area-inset-bottom))!important;gap:7px}
+  .topbar{flex:0 0 auto;margin:0 2px 2px!important;min-height:38px}
+  .topbar h1{font-size:20px}
+  .app-shell main{display:flex;flex:1 1 auto;min-height:0;overflow:hidden}
+  .room-card{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:10px!important}
+  .room-head,.economy-strip{flex:0 0 auto}
+  .economy-strip{margin:6px 0 2px!important}
+  .scene{flex:1 1 auto;height:auto!important;min-height:150px;max-height:none;margin:6px 0!important}
+  .scene .pet-wrap{height:min(29vh,210px)!important;width:min(48vw,205px)!important;max-height:90%;bottom:4px!important}
+  .tap-hint{flex:0 0 auto;margin:0 0 6px!important;font-size:9px}
+  .status-grid{flex:0 0 auto;gap:8px 12px!important}
+  .status-top{font-size:10px!important;margin-bottom:4px!important}
+  .bar{height:6px!important}
+  .actions{flex:0 0 auto;gap:6px!important;margin:9px 0 0!important}
+  .actions button{min-height:66px!important;padding:8px 3px!important;font-size:10px!important;gap:5px!important}
+  .actions button .care-emoji{font-size:24px!important;line-height:1.1}
+  .bottom-nav{padding-top:6px!important;padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}
+}
+@media(max-height:700px) and (max-width:600px){
+  .app-shell{padding-top:5px!important}
+  .topbar{min-height:33px}
+  .room-card{padding:8px!important}
+  .scene{min-height:115px}
+  .scene .pet-wrap{height:min(24vh,155px)!important}
+  .actions{margin-top:6px!important}
+  .actions button{min-height:56px!important;font-size:9px!important}
+  .actions button .care-emoji{font-size:21px!important}
+  .status-grid{gap:6px 10px!important}
+}
+/* Decor is optional: the room starts empty and each object is cosmetic. */
+.scene:after{content:none!important;display:none!important}
+.room-sofa[hidden],.decor-tv[hidden],.decor-tv-table[hidden]{display:none!important}
+.decor-tv{right:8%!important;bottom:25%!important;width:76px!important;height:54px!important;border:5px solid #956d85!important;border-radius:9px!important;background:linear-gradient(145deg,#c7e1e9,#8eafc4 58%,#a8c7d4)!important;box-shadow:0 0 0 3px #f5e6ed,0 4px 9px #49344833!important;z-index:3}
+.decor-tv:before{content:"";position:absolute;left:17px;right:17px;bottom:-13px;height:10px;border-bottom:4px solid #a87961;border-left:3px solid #a87961;border-right:3px solid #a87961}
+.decor-tv:after{content:none!important}
+.decor-tv-table{position:absolute;z-index:2;right:5%;bottom:13%;width:96px;height:13px;border-radius:5px;background:linear-gradient(#e6c2d2,#bd8da8);box-shadow:0 3px 5px #49344833}
+.decor-tv-table:before{content:"";position:absolute;left:12px;right:12px;top:10px;height:25px;border-left:5px solid #a87991;border-right:5px solid #a87991}
+.decor-tv-table:after{content:"";position:absolute;left:-4px;right:-4px;top:0;height:6px;border-radius:4px;background:#f0d5e1}
+.decor-store{margin:12px 0 22px}
+.decor-store .decor-group{margin:13px 0}
+.decor-store .decor-card{background:linear-gradient(150deg,#2b202b,#1b151e);border-color:#50384b;color:#f8eaf2}
+.decor-store .decor-card>small{color:#bba8b6}
+.decor-store .decor-preview{background:linear-gradient(145deg,#473244,#2b202e)}
+.decor-store .decor-card .upgrade-buy{min-height:40px}
+.decor-store .upgrade-wallet{margin-bottom:12px}
+.scene[data-wallpaper="wallpaper_sky"]{background:linear-gradient(180deg,#b9d5e2 0%,#e3eaf0 66%,#c4d6df 67%,#9eb7c7 100%)!important}
+.scene[data-wallpaper="wallpaper_lilac"]{background:linear-gradient(180deg,#c8b8d8 0%,#eadbed 66%,#cdb6d4 67%,#a88eaf 100%)!important}
+.scene[data-wallpaper="wallpaper_pink"]{background:linear-gradient(180deg,#b9cbd8 0%,#e9d6df 66%,#d4b5c7 67%,#ae879f 100%)!important}
+.scene[data-tv="tv_pink"] .decor-tv{border-color:#c779a1!important;background:linear-gradient(145deg,#f8d5e6,#d89fbe 60%,#efc4d8)!important}
+.room-sofa[data-style="sofa_mint"] .sofa-back,.room-sofa[data-style="sofa_mint"] .sofa-seat,.room-sofa[data-style="sofa_mint"] .sofa-arm{background:linear-gradient(145deg,#c8e2d5,#8db8a6)!important}
+.room-sofa[data-style="sofa_lilac"] .sofa-back,.room-sofa[data-style="sofa_lilac"] .sofa-seat,.room-sofa[data-style="sofa_lilac"] .sofa-arm{background:linear-gradient(145deg,#dfcce9,#ae91c1)!important}
