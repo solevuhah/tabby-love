@@ -698,3 +698,48 @@ body[data-theme="amoled"] .scene{
   .room-head h2{font-size:16px}
   .actions{margin-top:6px!important}
 }
+
+
+/* Tabby Love room decor shop — cohesive soft illustrated furniture */
+.decor-tv{position:absolute;z-index:3;right:7%;bottom:24%;width:88px;height:64px;border:5px solid #956d85;border-radius:10px;background:linear-gradient(145deg,#c7e1e9,#8eafc4 58%,#a8c7d4);box-shadow:0 0 0 3px #f5e6ed,0 5px 10px #49344833}
+.decor-tv:before{content:"";position:absolute;left:18px;right:18px;bottom:-19px;height:14px;border-bottom:5px solid #a87961;border-left:4px solid #a87961;border-right:4px solid #a87961}
+.decor-tv:after{content:"";position:absolute;left:-13px;right:-13px;bottom:-24px;height:9px;border-radius:5px;background:linear-gradient(#d5a9bd,#a97991);box-shadow:0 3px 4px #49344833}
+.decor-painting{position:absolute;z-index:2;left:43%;top:12%;width:48px;height:56px;border:5px solid #a87991;border-radius:6px;background:radial-gradient(circle at 50% 40%,#fff0a8 0 7px,transparent 8px),linear-gradient(145deg,#b7d9d4,#e8c5d5);box-shadow:0 3px 7px #49344833}
+.decor-painting:after{content:"🐱";position:absolute;inset:14px 0 0;text-align:center;font-size:21px}
+.decor-rug{position:absolute;z-index:1;left:28%;right:22%;bottom:4%;height:25px;border-radius:50%;background:radial-gradient(ellipse,#f3c3d5 0 42%,#d99ab8 44% 59%,#f5d8e4 61% 68%,transparent 70%);filter:drop-shadow(0 3px 2px #60435b33)}
+.decor-litter{position:absolute;z-index:2;left:7%;bottom:8%;width:54px;height:24px;border:4px solid #b887a1;border-top-width:7px;border-radius:8px 8px 13px 13px;background:linear-gradient(#f6e3ec,#d8b4c8);box-shadow:0 3px 5px #49344822}
+.decor-litter:after{content:"";position:absolute;left:10px;right:10px;top:-9px;height:8px;border-radius:50%;background:#c8b2d8}
+.decor-plant{position:absolute;z-index:2;right:3%;bottom:8%;width:28px;height:43px;background:radial-gradient(ellipse at 50% 15%,#8eae8b 0 24%,transparent 26%),radial-gradient(ellipse at 15% 35%,#9dbb91 0 22%,transparent 24%),radial-gradient(ellipse at 85% 38%,#789b7b 0 22%,transparent 24%),linear-gradient(90deg,transparent 45%,#a87961 46% 54%,transparent 55%); }
+.decor-shelf{position:absolute;z-index:2;left:41%;top:18%;width:65px;height:23px;border-bottom:6px solid #a87991;border-radius:2px;filter:drop-shadow(0 3px 2px #49344822)}
+.decor-shelf:before{content:"";position:absolute;left:8px;bottom:5px;width:12px;height:18px;background:#e9c4d4;border-radius:3px 3px 0 0;box-shadow:16px -2px #b7cbd8,32px 1px #d7b99e}
+.scene[data-wallpaper="wallpaper_sky"]{background:linear-gradient(180deg,#b9d5e2 0%,#e3eaf0 66%,#c4d6df 67%,#9eb7c7 100%)!important}
+.scene[data-wallpaper="wallpaper_lilac"]{background:linear-gradient(180deg,#c8b8d8 0%,#eadbed 66%,#cdb6d4 67%,#a88eaf 100%)!important}
+.scene[data-wallpaper="wallpaper_pink"]{background:linear-gradient(180deg,#b9cbd8 0%,#e9d6df 66%,#d4b5c7 67%,#ae879f 100%)!important}
+.scene[data-tv="tv_pink"] .decor-tv{border-color:#c779a1;background:linear-gradient(145deg,#f8d5e6,#d89fbe 60%,#efc4d8)}
+.room-sofa[data-style="sofa_mint"] .sofa-back,.room-sofa[data-style="sofa_mint"] .sofa-seat,.room-sofa[data-style="sofa_mint"] .sofa-arm{background:linear-gradient(145deg,#c8e2d5,#8db8a6)!important}
+.room-sofa[data-style="sofa_lilac"] .sofa-back,.room-sofa[data-style="sofa_lilac"] .sofa-seat,.room-sofa[data-style="sofa_lilac"] .sofa-arm{background:linear-gradient(145deg,#dfcce9,#ae91c1)!important}
+.decor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.decor-group{margin:18px 0}.decor-group h4{margin:0 0 9px;color:var(--text,#563f51)}
+.decor-card{display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid #d9bdcc;border-radius:15px;background:linear-gradient(150deg,#fff8fc,#f1e3eb);color:#493746;min-width:0}
+.decor-card>b{font-size:13px}.decor-card>small{font-size:11px;line-height:1.35;color:#856f7e;min-height:30px}
+.decor-preview{height:56px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#f5dce8,#e6c8d9);font-size:31px}
+.decor-card .upgrade-buy{font-size:11px;padding:9px 5px}
+.decor-open{width:100%;margin:8px 0 12px;padding:13px!important;font-size:14px!important}
+[hidden]{display:none!important}
+@media(max-height:850px){
+ .app-shell{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+ .room-card{padding:12px!important}
+ .scene{height:clamp(150px,26vh,205px)!important}
+ .actions{gap:7px!important;margin-top:10px!important}
+ .actions button{min-height:58px!important;padding:8px 3px!important;font-size:10px!important}
+ .care-emoji{font-size:23px!important}
+ .care-icon{width:23px!important;height:23px!important}
+ .status-grid{gap:8px 12px!important}
+ .status-top{font-size:10px!important}
+ .bar{height:6px!important}
+}
+@media(max-height:680px){
+ .scene{height:clamp(125px,22vh,155px)!important}
+ .actions button{min-height:50px!important}
+}
+@media(max-width:360px){.decor-grid{grid-template-columns:1fr}}
