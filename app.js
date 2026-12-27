@@ -401,7 +401,6 @@
   }
   async function startCloudSync() {
     serverReady = false;
-    const localState = state;
     const hasInitData = !!(tg && tg.initData);
     if (hasInitData) {
       try {
@@ -409,8 +408,8 @@
         if (result.save && validSave(result.save)) {
           state = normalizeState(result.save);
         } else {
-          // После глобального сброса не восстанавливаем старые локальные/облачные данные.
-          state = result.resetAt ? fresh() : localState;
+          // D1 пуста: начинаем новую игру, не импортируя старые локальные сохранения.
+          state = fresh();
           await serverRequest('save', state);
         }
         serverReady = true;
