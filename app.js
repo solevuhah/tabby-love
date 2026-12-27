@@ -37,7 +37,7 @@
     s.catSkin = images[s.catSkin] ? s.catSkin : 'normal';
     s.loginStreak = Math.max(0, Number(s.loginStreak) || 0);
     s.streakBest = Math.max(s.loginStreak, Number(s.streakBest) || 0);
-    s.theme = 'dark'; return s;
+    s.theme = ['pink','outline','white','amoled'].includes(s.theme) ? s.theme : 'pink'; return s;
   }
   function load() {
     try {
@@ -222,6 +222,7 @@
     if (tg) { tg.setHeaderColor('#171019'); tg.setBackgroundColor('#100d13'); }
   }
   function render() {
+    document.body.dataset.theme = state.theme || 'pink';
     applyTheme();
     $('coins').textContent = round(state.coins).toLocaleString('ru-RU');
     $('petName').textContent = state.name;
@@ -299,14 +300,30 @@
   ['contextmenu','dragstart','selectstart'].forEach(type => petSurface.addEventListener(type, e => e.preventDefault()));
   petImage.setAttribute('draggable','false');
   petImage.setAttribute('aria-label','Нажми, чтобы получить монетки');
+  function settingsMenu() {
+    const themes = [
+      ['pink','🩷','Чёрно-розовая','Стандартная тема'],
+      ['outline','🤍','Чёрно-белая','Белые обводки и акценты'],
+      ['white','☀️','Белая','Светлая и мягкая'],
+      ['amoled','🌑','AMOLED','Глубокий чёрный фон']
+    ];
+    openModal('<h3>⚙️ Настройки оформления</h3><p class="modal-sub">Выбери тему игры. Настройка сохранится автоматически.</p><div class="theme-options">'+themes.map(t=>'<button class="theme-option '+(state.theme===t[0]?'selected':'')+'" data-theme-choice="'+t[0]+'"><span class="theme-emoji">'+t[1]+'</span><span class="theme-copy"><b>'+t[2]+'</b><small>'+t[3]+'</small></span><span class="theme-check">'+(state.theme===t[0]?'✓':'')+'</span></button>').join('')+'</div>');
+    document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{
+      state.theme=b.dataset.themeChoice;
+      document.body.dataset.theme=state.theme;
+      save(); settingsMenu();
+      if(tg){const colors={pink:['#100d13','#171019'],outline:['#080808','#080808'],white:['#f7f7f7','#ffffff'],amoled:['#000000','#000000']};tg.setBackgroundColor(colors[state.theme][0]);tg.setHeaderColor(colors[state.theme][1]);}
+    });
+  }
   function openModal(html) { $('modalContent').innerHTML=html; $('modal').classList.add('open'); }
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
+  $('settingsBtn').onclick=settingsMenu;
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
   function shop() {
     const itemCard = it => {
       const lv = state.itemLevels[it.id] || 0;
       const cost = Math.floor(it.price * Math.pow(2.15, lv));
-      const mark = String(items.indexOf(it) + 1).padStart(2, '0');
+      const mark = it.emoji;
       return '<article class="upgrade-card">' +
         '<div class="upgrade-card-top"><span class="upgrade-mark">' + mark + '</span><span class="upgrade-level">УР. ' + lv + '</span></div>' +
         '<b class="upgrade-name">' + it.name + '</b><small class="upgrade-desc">' + it.desc + '</small>' +
