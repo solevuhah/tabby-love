@@ -44,7 +44,7 @@
     catch (e) { return fresh(); }
   }
   let state = load();
-  let cloudReady = false, cloudTimer = null, lastCloudWrite = 0, gameReady = false, cloudErrorShown = false;
+  let cloudReady = false, cloudTimer = null, lastCloudWrite = 0, gameReady = false;
   function queueCloudSave() {
     const cloud = tg && tg.CloudStorage;
     if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
@@ -52,16 +52,13 @@
     cloudTimer = setTimeout(() => {
       cloudTimer = null; lastCloudWrite = Date.now();
       const payload = JSON.stringify(state);
-      if (payload.length > 4096) { setCloudStatus('Сохранение слишком большое для Telegram CloudStorage: ' + payload.length + ' символов.'); return; }
+      if (payload.length > 4096) return;
       try {
         cloud.setItem(KEY, payload, (err, stored) => {
           if (err || stored === false) {
-            const message = 'Ошибка записи CloudStorage: ' + String(err || 'Telegram вернул stored=false');
-            setCloudStatus(message); toast('Не удалось сохранить прогресс в облако Telegram.');
-          } else setCloudStatus('Облако: сохранено успешно · ' + new Date().toLocaleTimeString('ru-RU'));
+            toast('Не удалось сохранить прогресс в облако Telegram.');
         });
       } catch (e) {
-        setCloudStatus('Исключение записи CloudStorage: ' + String(e));
         toast('Ошибка записи в облако Telegram.');
       }
     }, wait);
@@ -288,7 +285,7 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>☁️ Синхронизация</span><b>' + escapeHtml($('cloudStatus')?.textContent || 'Проверка не завершена') + '</b></div><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Сейв синхронизируется через Telegram CloudStorage только внутри Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Сейв синхронизируется через Telegram CloudStorage только внутри Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
@@ -377,10 +374,7 @@
       }
     }
   }
-  function setCloudStatus(message) {
-    const el = $('cloudStatus');
-    if (el) el.textContent = message;
-  }
+  function setCloudStatus(message) {}
   function startCloudSync() {
     const cloud = tg && tg.CloudStorage;
     cloudReady = false;
