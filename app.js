@@ -310,21 +310,21 @@
         '<div class="upgrade-card-top"><span class="upgrade-mark">' + mark + '</span><span class="upgrade-level">УР. ' + lv + '</span></div>' +
         '<b class="upgrade-name">' + it.name + '</b><small class="upgrade-desc">' + it.desc + '</small>' +
         '<div class="upgrade-bonus"><span>+' + it.income + ' 🪙/сек</span><span>+' + it.click + ' за клик</span></div>' +
-        '<button class="upgrade-buy" data-upgrade="' + it.id + '"' + (state.coins < cost ? ' disabled' : '') + '>Улучшить · ' + cost.toLocaleString('ru-RU') + ' 🪙</button></article>';
+        '<button class="upgrade-buy" data-upgrade="' + it.id + '"' + (state.coins < cost ? ' disabled' : '') + '>✨ Улучшить · ' + cost.toLocaleString('ru-RU') + ' 🪙</button></article>';
     };
     const incomeCost = Math.floor(100 * Math.pow(2.35, state.incomeLevel));
     const clickCost = Math.floor(75 * Math.pow(2.25, state.clickLevel));
-    let html = '<h3>Мастерская улучшений</h3>' +
+    let html = '<h3>🛠️ Мастерская улучшений ✨</h3>' +
       '<p class="modal-sub">Прокачивай предметы по уровням. Стоимость каждого следующего уровня растёт, а уже купленные бонусы остаются навсегда — даже после перерождения.</p>' +
-      '<div class="upgrade-wallet"><span>ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
-      '<div class="upgrade-section-title"><span>01</span><div><b>Предметы для котика</b><small>Постоянные бонусы к доходу и клику</small></div></div>' +
+      '<div class="upgrade-wallet"><span>👛 ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
+      '<div class="upgrade-section-title"><span>01</span><div><b>🧸 Предметы для котика</b><small>Постоянные бонусы к доходу и клику</small></div></div>' +
       '<div class="upgrade-grid">' + items.slice(0, 8).map(itemCard).join('') + '</div>' +
-      '<div class="upgrade-section-title"><span>02</span><div><b>Аксессуары и коллекция</b><small>Дополнительные ступени прокачки</small></div></div>' +
+      '<div class="upgrade-section-title"><span>02</span><div><b>🎀 Аксессуары и коллекция</b><small>Дополнительные ступени прокачки</small></div></div>' +
       '<div class="upgrade-grid">' + items.slice(8).map(itemCard).join('') + '</div>' +
-      '<div class="upgrade-section-title"><span>03</span><div><b>Навыки котика</b><small>Отдельные улучшения через кнопки</small></div></div>' +
+      '<div class="upgrade-section-title"><span>03</span><div><b>⚡ Навыки котика</b><small>Отдельные улучшения через кнопки</small></div></div>' +
       '<div class="skill-upgrade-grid">' +
-        '<article class="skill-upgrade"><span class="skill-mark">₊</span><b>Автоматический доход</b><small>Уровень ' + state.incomeLevel + ' · следующий уровень добавит +2 🪙/сек</small><button class="upgrade-buy" id="incomeUpgrade"' + (state.coins < incomeCost ? ' disabled' : '') + '>Прокачать · ' + incomeCost.toLocaleString('ru-RU') + ' 🪙</button></article>' +
-        '<article class="skill-upgrade"><span class="skill-mark">↗</span><b>Сила нажатия</b><small>Уровень ' + state.clickLevel + ' · следующий уровень усилит клик</small><button class="upgrade-buy" id="clickUpgrade"' + (state.coins < clickCost ? ' disabled' : '') + '>Прокачать · ' + clickCost.toLocaleString('ru-RU') + ' 🪙</button></article>' +
+        '<article class="skill-upgrade"><span class="skill-mark">💰</span><b>Автоматический доход</b><small>Уровень ' + state.incomeLevel + ' · следующий уровень добавит +2 🪙/сек</small><button class="upgrade-buy" id="incomeUpgrade"' + (state.coins < incomeCost ? ' disabled' : '') + '>⬆️ Прокачать · ' + incomeCost.toLocaleString('ru-RU') + ' 🪙</button></article>' +
+        '<article class="skill-upgrade"><span class="skill-mark">👆</span><b>Сила нажатия</b><small>Уровень ' + state.clickLevel + ' · следующий уровень усилит клик</small><button class="upgrade-buy" id="clickUpgrade"' + (state.coins < clickCost ? ' disabled' : '') + '>Прокачать · ' + clickCost.toLocaleString('ru-RU') + ' 🪙</button></article>' +
       '</div>';
     openModal(html);
     document.querySelectorAll('[data-upgrade]').forEach(b => b.onclick = () => upgradeItem(b.dataset.upgrade));
@@ -349,7 +349,7 @@
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
   function room() {
-    let html = '<h3>Комната Пончика 🏡</h3><p class="modal-sub">Твоя прокачка и все приобретённые предметы.</p><div class="room-upgrade-list">';
+    let html = '<h3>🏡 Комната Пончика</h3><p class="modal-sub">Твоя прокачка и все приобретённые предметы.</p><div class="room-upgrade-list">';
     items.forEach((it, index) => {
       const lv = state.itemLevels[it.id] || 0;
       html += '<div class="room-upgrade-row"><span class="upgrade-mark">' + String(index + 1).padStart(2, '0') + '</span><span class="room-upgrade-name"><b>' + it.name + '</b><small>+' + it.income + ' 🪙/сек · +' + it.click + ' за клик за уровень</small></span><strong>УР. ' + lv + '</strong></div>';
@@ -360,7 +360,7 @@
   function bedShop() {
     const bed=currentBed();
     const already=state.bedTier>state.rebirths;
-    openModal('<h3>Новая лежанка 🛏️</h3><p class="modal-sub">Для следующего перерождения нужна особенная лежанка. Купленные улучшения и предметы не пропадут.</p><div class="bed-card"><div class="emoji">'+bed.emoji+'</div><b>'+bed.name+'</b><p>Требуемый уровень: '+bed.level+'</p><p>Цена: 🪙 '+bed.price.toLocaleString('ru-RU')+'</p><button class="primary-btn" id="buyBed" '+(already?'disabled':'')+'>'+(already?'Уже куплена':'Купить лежанку')+'</button></div><button class="primary-btn" id="rebirthButton" '+(!already?'disabled':'')+'>Переродиться</button><p class="modal-sub">После перерождения сбросятся монетки, уровень и опыт. Все предметы, их уровни и постоянные улучшения сохранятся. Доход навсегда вырастет на 25%.</p>');
+    openModal('<h3>🛏️ Новая лежанка</h3><p class="modal-sub">Для следующего перерождения нужна особенная лежанка. Купленные улучшения и предметы не пропадут.</p><div class="bed-card"><div class="emoji">'+bed.emoji+'</div><b>'+bed.name+'</b><p>Требуемый уровень: '+bed.level+'</p><p>Цена: 🪙 '+bed.price.toLocaleString('ru-RU')+'</p><button class="primary-btn" id="buyBed" '+(already?'disabled':'')+'>'+(already?'Уже куплена':'🛒 Купить лежанку')+'</button></div><button class="primary-btn" id="rebirthButton" '+(!already?'disabled':'')+'>Переродиться</button><p class="modal-sub">После перерождения сбросятся монетки, уровень и опыт. Все предметы, их уровни и постоянные улучшения сохранятся. Доход навсегда вырастет на 25%.</p>');
     $('buyBed').onclick=()=>{
       if(state.bedTier>state.rebirths)return;
       if(state.level<bed.level)return toast('Сначала достигни '+bed.level+' уровня!');
@@ -379,7 +379,7 @@
     toast('Новое начало! Постоянный доход увеличен на 25% ✨');
   }
   function chooseCatSkin() {
-    let html='<h3>Выбери любимую картинку</h3><p class="modal-sub">Все варианты — оригинальные изображения котика.</p><div class="cat-skin-grid">';
+    let html='<h3>🎨 Выбери любимую картинку</h3><p class="modal-sub">Все варианты — оригинальные изображения котика.</p><div class="cat-skin-grid">';
     Object.keys(images).forEach(key=>{ html+='<button class="cat-skin-option '+(state.catSkin===key?'selected':'')+'" data-cat-skin="'+key+'"><img src="'+images[key]+'" alt=""><span>'+({normal:'Обычный',sleep:'Сонный',love:'Влюблённый',tea:'С чаем',sad:'Грустный',surprise:'Удивлённый',cake:'С тортом',happy:'Весёлый',cry:'Плачет',play:'Играет',angry:'Сердитый',paw:'Лапка',lick:'Облизывается',excited:'Радостный'}[key]||key)+'</span></button>'; });
     html+='</div>'; openModal(html);
     document.querySelectorAll('[data-cat-skin]').forEach(btn=>btn.onclick=()=>{
@@ -400,13 +400,13 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через облако Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>🐾 Паспорт питомца</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">🎨 Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Прогресс синхронизируется между устройствами через облако Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function rename() {
-    openModal('<h3>Как назовём котика? ✨</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><button class="primary-btn" id="saveName">Сохранить имя</button>');
+    openModal('<h3>💬 Как назовём котика?</h3><p class="modal-sub">Можно выбрать любое милое имя.</p><input id="nameInput" maxlength="18" value="'+escapeHtml(state.name)+'" class="text-input"><button class="primary-btn" id="saveName">💗 Сохранить имя</button>');
     $('saveName').onclick=()=>{const v=$('nameInput').value.trim();if(v){state.name=v;save();render();$('modal').classList.remove('open');toast('Теперь котика зовут '+v+' ♡');}};
   }
   function startIntro() {
