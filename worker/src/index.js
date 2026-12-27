@@ -122,7 +122,10 @@ function randomToken(bytes = 18) {
 }
 
 function safeDisplayName(value) {
-  return String(value || "Игрок").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 32) || "Игрок";
+  const cleaned = Array.from(String(value || "Игрок"))
+    .filter(char => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127 && char !== "<" && char !== ">")
+    .join("");
+  return cleaned.trim().slice(0, 32) || "Игрок";
 }
 
 function validCoopSave(value) {
