@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#000000"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика">
-  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=coop-shared-pet-v1-20261227">
+  <meta name="theme-color" content="#000000"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика"><meta name="tabby-worker-api" content="">
+  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=coop-shared-pet-v2-20261227">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -11,7 +11,7 @@
   <header class="topbar"><div><div class="eyebrow">ТВОЙ МАЛЕНЬКИЙ ДРУГ</div><h1>Tabby <span>Love</span> <b>♡</b></h1></div><div class="topbar-right"><button class="icon-btn settings-gear" id="settingsBtn" aria-label="Настройки">⚙️</button><div class="streak-pill">🔥 <b id="streakValue">0</b></div><div class="wallet"><img class="ui-icon wallet-icon" src="https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/coins.svg" alt=""> <strong id="coins">120</strong></div></div></header>
   <main>
     <section class="room-card">
-      <div class="room-head"><div><span class="tiny-label">ДОМАШНИЙ ПИТОМЕЦ</span><h2 id="petName">Пончик</h2><div class="owner-line">Хозяин: <b id="ownerMini">Хозяин</b></div><div class="level-line">Уровень <b id="level">1</b> <span class="dot">·</span> <span id="xpText">0 / 100 опыта</span></div></div><div class="room-head-actions"><button class="icon-btn" id="editRoomBtn" aria-label="Редактировать комнату">✥</button><button class="icon-btn" id="renameBtn" aria-label="Переименовать котика">✎</button></div></div>
+      <div class="room-head"><div><span class="tiny-label">ДОМАШНИЙ ПИТОМЕЦ</span><h2 id="petName">Пончик</h2><div class="owner-line">Хозяин: <b id="ownerMini">Хозяин</b></div><div class="level-line">Уровень <b id="level">1</b> <span class="dot">·</span> <span id="xpText">0 / 100 опыта</span></div><div class="coop-status" id="coopStatus" hidden></div></div><div class="room-head-actions"><button class="icon-btn" id="editRoomBtn" aria-label="Редактировать комнату">✥</button><button class="icon-btn" id="renameBtn" aria-label="Переименовать котика">✎</button></div></div>
       <div class="economy-strip"><div><small>Пассивный доход</small><b id="incomeValue">1 🪙/сек</b></div><div><small>За клик по котику</small><b id="clickValue">+1 🪙</b></div><div><small>Перерождения</small><b id="rebirthValue">0</b></div></div>
       <div class="status-grid" aria-label="Состояние котика">
         <div><div class="status-top"><span>🍗 Сытость</span><b id="hungerVal">85%</b></div><div class="bar"><i id="hungerBar" style="width:85%"></i></div></div>
@@ -72,5 +72,5 @@
 <div class="streak-overlay" id="streakOverlay"><div class="streak-pop"><div class="streak-flame">🔥</div><div class="streak-title">Серия входов!</div><div class="streak-number"><b id="streakPopupValue">1</b> <span>день</span></div><p>Ты снова заглянул(а) к своему котику ♡</p><button id="streakPopupClose" class="primary-btn">Продолжить</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
-<script src="app.js?v=coop-shared-pet-v1-20261227"></script>
+<script src="app.js?v=coop-shared-pet-v2-20261227"></script>
 </body></html>
