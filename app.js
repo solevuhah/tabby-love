@@ -611,7 +611,7 @@
   function readRoomTranslate(el){
     const raw=getComputedStyle(el).translate;
     if(!raw||raw==='none')return{x:0,y:0};
-    const values=raw.match(/-?(?:\\d+\\.?\\d*|\\.\\d+)px/g)||[];
+    const values=raw.match(/-?(?:\d+\.?\d*|\.\d+)px/g)||[];
     return{x:parseFloat(values[0])||0,y:parseFloat(values[1])||0};
   }
   function applyAllRoomLayouts(){
