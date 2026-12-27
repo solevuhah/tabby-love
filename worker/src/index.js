@@ -138,10 +138,8 @@ async function handleApi(request, env) {
     if (Number(gameSave.last || 0) <= resetAt) {
       return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
     }
-    const previous = await env.DB.prepare("SELECT updated_at FROM players WHERE telegram_id = ?").bind(userId).first();
-    if (previous && Number(previous.updated_at || 0) <= resetAt) {
-      return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
-    }
+    // The reset generation check above is authoritative. Replace any stale row
+    // rather than rejecting it, otherwise the client can get stuck resetting on every reload.
 
     const encoded = JSON.stringify(gameSave);
     if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
