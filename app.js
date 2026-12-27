@@ -326,7 +326,7 @@
   $('modalClose').onclick=()=>$('modal').classList.remove('open');
   $('settingsBtn').onclick=settingsMenu;
   $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open');});
-  const decorItems = [{"id":"wallpaper_pink","type":"wallpaper","name":"Обои «Клубничный крем»","emoji":"🌸","price":0,"desc":"Нежные розово-персиковые стены"},{"id":"wallpaper_sky","type":"wallpaper","name":"Обои «Голубое облако»","emoji":"☁️","price":450,"desc":"Пастельный небесно-голубой оттенок"},{"id":"wallpaper_lilac","type":"wallpaper","name":"Обои «Сиреневый сон»","emoji":"💜","price":700,"desc":"Тёплая сиреневая комната"},{"id":"sofa_basic","type":"sofa","name":"Диванчик «Зефир»","emoji":"🛋️","price":0,"desc":"Мягкий диванчик в едином стиле"},{"id":"sofa_mint","type":"sofa","name":"Диванчик «Мята»","emoji":"🛋️","price":900,"desc":"Мятная обивка и кремовые подушки"},{"id":"sofa_lilac","type":"sofa","name":"Диванчик «Лаванда»","emoji":"🛋️","price":1300,"desc":"Лавандовая обивка с мягкими формами"},{"id":"tv_basic","type":"tv","name":"Телевизор «Ретро»","emoji":"📺","price":0,"desc":"Маленький телевизор на тумбе"},{"id":"tv_pink","type":"tv","name":"Телевизор «Розовый»","emoji":"📺","price":850,"desc":"Телевизор с розовой рамкой"},{"id":"rug_rose","type":"rug","name":"Коврик «Розовый цветок»","emoji":"🌷","price":350,"desc":"Пушистый коврик на полу"},{"id":"painting_cat","type":"painting","name":"Картина «Котик»","emoji":"🖼️","price":500,"desc":"Милая картина над диваном"},{"id":"litter_peach","type":"litter","name":"Лоток «Персик»","emoji":"🐾","price":420,"desc":"Аккуратный кошачий лоток"},{"id":"plant_mini","type":"plant","name":"Цветок в горшочке","emoji":"🪴","price":300,"desc":"Небольшое комнатное растение"},{"id":"shelf_books","type":"shelf","name":"Полочка с книжками","emoji":"📚","price":650,"desc":"Уютная настенная полочка"}];
+  const decorItems = [{"id":"wallpaper_pink","type":"wallpaper","name":"Обои «Клубничный крем»","emoji":"🌸","price":0,"desc":"Нежные розово-персиковые стены"},{"id":"wallpaper_sky","type":"wallpaper","name":"Обои «Голубое облако»","emoji":"☁️","price":450,"desc":"Пастельный небесно-голубой оттенок"},{"id":"wallpaper_lilac","type":"wallpaper","name":"Обои «Сиреневый сон»","emoji":"💜","price":700,"desc":"Тёплая сиреневая комната"},{"id":"sofa_basic","type":"sofa","name":"Диванчик «Зефир»","emoji":"🛋️","price":0,"desc":"Мягкий диванчик в едином стиле"},{"id":"sofa_mint","type":"sofa","name":"Диванчик «Мята»","emoji":"🛋️","price":900,"desc":"Мятная обивка и кремовые подушки"},{"id":"sofa_lilac","type":"sofa","name":"Диванчик «Лаванда»","emoji":"🛋️","price":1300,"desc":"Лавандовая обивка с мягкими формами"},{"id":"tv_basic","type":"tv","name":"Телевизор «Ретро»","emoji":"📺","price":0,"desc":"Маленький телевизор на тумбе"},{"id":"tv_pink","type":"tv","name":"Телевизор «Розовый»","emoji":"📺","price":850,"desc":"Телевизор с розовой рамкой"},{"id":"rug_rose","type":"rug","name":"Коврик «Розовый цветок»","emoji":"🌷","price":350,"desc":"Пушистый коврик на полу"},{"id":"painting_cat","type":"painting","name":"Картина «Котик»","emoji":"🖼️","price":500,"desc":"Милая картина над диваном"},{"id":"litter_peach","type":"litter","name":"Лоток «Персик»","emoji":"🐾","price":420,"desc":"Аккуратный кошачий лоток"},{"id":"plant_mini","type":"plant","name":"Цветок в горшочке","emoji":"🪴","price":300,"desc":"Небольшое комнатное растение"},{"id":"shelf_books","type":"shelf","name":"Полочка с книжками","emoji":"📚","price":650,"desc":"Уютная настенная полочка"},{"id":"wallpaper_peach","type":"wallpaper","name":"Обои «Персиковый мусс»","emoji":"🍑","price":550,"desc":"Тёплый персиковый оттенок"},{"id":"wallpaper_stars","type":"wallpaper","name":"Обои «Звёздная ночь»","emoji":"🌙","price":950,"desc":"Ночное небо с мягким сиянием"},{"id":"wallpaper_sage","type":"wallpaper","name":"Обои «Шалфей»","emoji":"🌿","price":800,"desc":"Спокойный зелёный пастельный цвет"},{"id":"rug_cloud","type":"rug","name":"Ковёр «Облачко»","emoji":"☁️","price":620,"desc":"Пушистый светлый коврик"},{"id":"rug_checker","type":"rug","name":"Ковёр «Клеточка»","emoji":"🟪","price":740,"desc":"Мягкий коврик в клетку"},{"id":"painting_moon","type":"painting","name":"Постер «Луна»","emoji":"🌙","price":580,"desc":"Лунный постер на стену"},{"id":"plant_tall","type":"plant","name":"Высокий фикус","emoji":"🪴","price":690,"desc":"Зелёный акцент для комнаты"},{"id":"shelf_cloud","type":"shelf","name":"Полка «Облачко»","emoji":"☁️","price":720,"desc":"Минималистичная полочка"},{"id":"sofa_cocoa","type":"sofa","name":"Диванчик «Какао»","emoji":"🛋️","price":1150,"desc":"Тёплая шоколадно-бежевая обивка"},{"id":"tv_mint","type":"tv","name":"Телевизор «Мята»","emoji":"📺","price":990,"desc":"Мятная рамка в ретро-стиле"}];
   function applyDecorLayout(key,el){const p=state.decorLayout&&state.decorLayout[key];if(!p||!el)return;if(Number.isFinite(p.x)&&Number.isFinite(p.y)){el.style.left=p.x+'%';el.style.top=p.y+'%';el.style.right='auto';el.style.bottom='auto';}if(Number.isFinite(p.scale))el.style.scale=String(Math.max(.5,Math.min(2,p.scale)));}
   function renderRoomDecor(){
     const scene=$('scene'); if(!scene)return;
@@ -335,7 +335,10 @@
     const wallpaperBackground={
       wallpaper_pink:'linear-gradient(180deg,#f3cbdc 0%,#f9e4ed 66%,#e8bfd2 67%,#c995b1 100%)',
       wallpaper_sky:'linear-gradient(180deg,#b9d5e2 0%,#e3eaf0 66%,#c4d6df 67%,#9eb7c7 100%)',
-      wallpaper_lilac:'linear-gradient(180deg,#c8b8d8 0%,#eadbed 66%,#cdb6d4 67%,#a88eaf 100%)'
+      wallpaper_lilac:'linear-gradient(180deg,#c8b8d8 0%,#eadbed 66%,#cdb6d4 67%,#a88eaf 100%)',
+      wallpaper_peach:'linear-gradient(180deg,#f5c7ad 0%,#fbe4d8 66%,#e9c1ac 67%,#cb9c84 100%)',
+      wallpaper_stars:'linear-gradient(180deg,#30344f 0%,#555b83 66%,#353b5d 67%,#242941 100%)',
+      wallpaper_sage:'linear-gradient(180deg,#b9c9b5 0%,#e2eadc 66%,#c4d3bd 67%,#9cad96 100%)'
     };
     if(wallpaperBackground[eq.wallpaper]) scene.style.setProperty('background',wallpaperBackground[eq.wallpaper],'important');
     else scene.style.removeProperty('background');
@@ -361,7 +364,7 @@
       const owned=state.decorOwned.includes(d.id);
       if(!owned){if(state.coins<d.price)return toast('Пока не хватает монеток 🪙');state.coins-=d.price;state.decorOwned.push(d.id);}
       state.decorEquipped[d.type]=d.id;
-      save();render();shop();toast('Предмет установлен в комнате ♡');
+      save();render();roomCustomize();toast('Предмет установлен в комнате ♡');
     });
   }
   function shop() {
@@ -535,7 +538,7 @@
     };
   }
   $('renameBtn').onclick=rename;
-  const editor=$('roomEditor'), scene=$('scene'), sizeInput=$('editorSize');
+  let editor=$('roomEditor'); const scene=$('scene'); let sizeInput=$('editorSize');
   let roomEditing=false,dragObject=null,dragStart=null,selectedKey=null;
   const roomLabels={'window':'Окно','decor-tv-table':'Столик под ТВ','decor-tv':'Телевизор','decor-rug':'Коврик','decor-painting':'Картина','decor-litter':'Лоток','decor-plant':'Растение','decor-shelf':'Полка','room-sofa':'Диван','pet-wrap':'Котик','scene-tag':'Надпись о котике','speech':'Диалог котика'};
   function roomObjectKey(el){if(!el)return null;return el.dataset.roomKey||el.id||[...el.classList].find(c=>roomLabels[c])||null;}
@@ -544,8 +547,24 @@
   function selectEditObject(key,el){if(!el)return;selectedKey=key;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=roomObjectLabel(key);const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet-wrap'?(state.petScale||1):(p.scale||1))*100);}
   sizeInput.oninput=()=>{if(!selectedKey)return;const el=Array.from(scene.children).find(n=>roomObjectKey(n)===selectedKey);const v=Number(sizeInput.value)/100;if(selectedKey==='pet-wrap')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
   function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
-  $('editRoomBtn').onclick=()=>{roomEditing=!roomEditing;if(!roomEditing){finishRoomEdit();return;}editor.hidden=false;scene.classList.add('room-editing');$('editorSelected').textContent='Нажми на любой объект';};
-  $('finishRoomEdit').onclick=finishRoomEdit;
+  function roomCustomize(){
+    openModal('<h3>🏡 Моя комната</h3><p class="modal-sub">Выбирай обои и декор, а затем расставляй предметы в комнате.</p>'+decorShopMarkup()+'<div class="room-editor" id="roomEditor"><div class="editor-top"><b>✥ Расстановка</b><span id="editorSelected">Нажми на предмет</span><button type="button" id="finishRoomEdit">Готово ✓</button></div><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label><small>Чтобы двигать предмет, включи режим расстановки кнопкой ниже.</small></div><button class="upgrade-buy room-stock-btn" id="roomStock">↩ Сток — вернуть исходный вид комнаты</button>');
+    editor=$('roomEditor');sizeInput=$('editorSize');bindDecorShop();if(roomEditing)scene.classList.add('room-editing');
+    $('roomStock').onclick=()=>{
+      state.decorEquipped={wallpaper:'wallpaper_pink'};
+      state.decorLayout={};state.petScale=1;
+      save();render();roomCustomize();toast('Комната возвращена к исходному виду');
+    };
+    $('finishRoomEdit').onclick=()=>{finishRoomEdit();roomCustomize();};
+    $('editRoomBtn').setAttribute('aria-pressed',String(roomEditing));
+    $('editorSelected').textContent='Нажми на предмет';
+  }
+  $('editRoomBtn').onclick=()=>{
+    roomEditing=!roomEditing;
+    if(roomEditing){scene.classList.add('room-editing');}
+    else{scene.classList.remove('room-editing');dragObject=null;dragStart=null;}
+    roomCustomize();
+  };
   scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);dragObject=el;const sr=scene.getBoundingClientRect(),r=el.getBoundingClientRect();dragStart={grabX:e.clientX-r.left,grabY:e.clientY-r.top,transformX:r.left-sr.left-el.offsetLeft,transformY:r.top-sr.top-el.offsetTop,sceneRect:sr};scene.setPointerCapture(e.pointerId);},true);
   scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const px=e.clientX-dragStart.sceneRect.left-dragStart.grabX-dragStart.transformX,py=e.clientY-dragStart.sceneRect.top-dragStart.grabY-dragStart.transformY;const x=Math.max(0,Math.min(100,px/dragStart.sceneRect.width*100)),y=Math.max(0,Math.min(100,py/dragStart.sceneRect.height*100));dragObject.style.position='absolute';dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
   const stopRoomDrag=()=>{if(dragObject){dragObject=null;dragStart=null;save();}};
