@@ -278,8 +278,6 @@
       state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-5); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.hunger=clamp(state.hunger-0.2); state.happy=clamp(state.happy-0.2);
-      state.energy=clamp(state.energy-0.2); state.clean=clamp(state.clean-0.2);
       gainXP(2 + state.clickLevel); img='excited';
       const clickLines = ['Мур-мур! Спасибо за внимание ♡','Мяу! Ещё монетку?','Мррр… как приятно!','Мяу-мяу! Ты супер!','Пур-пур-пур! ♡','Ой, щекотно!','Давай ещё немного поиграем!'];
       msg = clickLines[Math.floor(Math.random() * clickLines.length)];
