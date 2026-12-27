@@ -126,8 +126,9 @@
   function queueCloudSave(options = {}) {
     if (!cloudReady) return;
     cloudSavePending = true;
+    if (cloudTimer && !options.immediate) return;
     if (cloudTimer) clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(flushCloudSave, options.immediate ? 0 : 1200);
+    cloudTimer = setTimeout(flushCloudSave, options.immediate ? 0 : 2500);
   }
 
   async function flushCloudSave() {
