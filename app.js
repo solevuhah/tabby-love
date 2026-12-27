@@ -461,6 +461,8 @@
           // Переносим локальное сохранение только если сервер ещё не объявлял сброс.
           state = localState;
         }
+        // Каждое облачное сохранение привязано к текущей версии общего сброса.
+        state.globalResetAt = resetAt;
         // Сохраняем отметку сброса только после успешной записи нового состояния.
         await serverRequest('save', state);
         try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
