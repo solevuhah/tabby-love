@@ -239,6 +239,7 @@
     const hungry = state.hunger < 20; const dirty = state.clean < 20;
     const limits = {feed:state.hunger>94,play:hungry||state.energy<18||state.happy>=95,pet:state.energy<1||state.happy>=98,wash:state.clean>97,sleep:state.energy>=95};
     document.querySelectorAll('[data-action]').forEach(btn=>{const key=btn.dataset.action; if(key==='click')return; btn.disabled=!!limits[key]; btn.classList.toggle('care-disabled',!!limits[key]);});
+    renderCoopStatus();
   }
   function setStat(k,v) { $(k+'Val').textContent = Math.round(v)+'%'; $(k+'Bar').style.width = v+'%'; }
   function updateMood() {
@@ -304,17 +305,23 @@
   petImage.setAttribute('draggable','false');
   petImage.setAttribute('aria-label','Нажми, чтобы получить монетки');
   function settingsMenu() {
+    const coopPanel = activeCoop
+      ? '<section class="settings-section"><h4>🐾 Совместная игра</h4><p class="modal-sub">Вы выращиваете питомца вместе с <b>'+escapeHtml(activeCoop.partnerName)+'</b>. У вас общие монетки, уровни и состояние питомца.</p><button class="primary-btn" id="leaveCoopBtn">🚪 Покинуть совместную игру</button></section>'
+      : pendingCoopInviteToken
+        ? '<section class="settings-section"><h4>🐾 Совместная игра</h4><p class="modal-sub">Приглашение отправлено. Как только друг примет ссылку, вы начнёте выращивать одного питомца вместе.</p><button class="primary-btn" id="sendCoopInvite">💌 Отправить ссылку ещё раз</button></section>'
+        : '<section class="settings-section"><h4>🐾 Совместная игра</h4><p class="modal-sub">Пригласи друга: у вас будет один питомец, общий баланс, уровни и забота. Покинуть пару можно в любой момент.</p><button class="primary-btn" id="sendCoopInvite">💌 Пригласить друга</button></section>';
     const en=state.lang==='en';
     const themes=[['pink','🩷',en?'Black & pink':'Чёрно-розовая',en?'Soft pink accents':'Мягкие розовые акценты'],['white','☀️',en?'White':'Светлая',en?'Light interface':'Светлый интерфейс'],['amoled','🌑','AMOLED',en?'Pure black, white text and pink accents':'Чёрный фон, белый текст и розовые акценты']];
     openModal('<h3>⚙️ '+(en?'Settings':'Настройки')+'</h3><p class="modal-sub">'+(en?'Personalize your game. Changes are saved automatically.':'Настрой игру под себя. Все изменения сохраняются автоматически.')+'</p>'+
       '<section class="settings-section"><h4>🎨 '+(en?'Game theme':'Тема всей игры')+'</h4><div class="theme-options">'+themes.map(t=>'<button class="theme-option '+(state.theme===t[0]?'selected':'')+'" data-theme-choice="'+t[0]+'"><span class="theme-emoji">'+t[1]+'</span><span class="theme-copy"><b>'+t[2]+'</b><small>'+t[3]+'</small></span><span class="theme-check">'+(state.theme===t[0]?'✓':'')+'</span></button>').join('')+'</div></section>'+
       '<section class="settings-section"><h4>🌐 '+(en?'Language':'Язык')+'</h4><div class="settings-language"><button class="theme-option '+(!en?'selected':'')+'" data-lang="ru">🇷🇺 Русский <span>'+(en?'':'✓')+'</span></button><button class="theme-option '+(en?'selected':'')+'" data-lang="en">🇬🇧 English <span>'+(en?'✓':'')+'</span></button></div></section>'+
       '<section class="settings-section"><h4>🐱 '+(en?'Cat picture':'Картинка котика')+'</h4><p class="modal-sub">'+(en?'Choose your cat sticker':'Выбери любимый стикер котика')+'</p><button class="primary-btn" id="settingsCatSkin">🖼️ '+(en?'Choose picture':'Выбрать картинку')+'</button></section>'+
-      '<section class="settings-section"><h4>🐾 '+(en?'Co-op game':'Совместная игра')+'</h4><p class="modal-sub">'+(en?'Invite another player to visit your pet. A truly shared pet and shared progress between accounts are not implemented yet.':'Пригласи другого игрока к своему котику. Общий питомец и единый прогресс между разными аккаунтами пока не реализованы.')+'</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">💌 '+(en?'Send invitation':'Отправить приглашение')+'</button></section>');
+      coopPanel);
     document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{state.theme=b.dataset.themeChoice;save();render();settingsMenu();});
     document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{state.lang=b.dataset.lang;save();applyLanguage();settingsMenu();});
     $('settingsCatSkin').onclick=chooseCatSkin;
-    $('sendCoopInvite').onclick=inviteCoop;
+    if ($('sendCoopInvite')) $('sendCoopInvite').onclick=inviteCoop;
+    if ($('leaveCoopBtn')) $('leaveCoopBtn').onclick=confirmLeaveCoop;
   }
   function applyLanguage(){
     const en=state.lang==='en';
@@ -503,18 +510,6 @@
       state.catSkin=btn.dataset.catSkin; emotionUntil=0; clearTimeout(setCat.timer);
       save(); render(); $('modal').classList.remove('open'); toast('Картинка котика изменена ♡');
     });
-  }
-  function inviteCoop() {
-    const field=$('coopUsername');
-    const username=(field?.value||'').trim().replace(/^@/,'');
-    if(!/^[A-Za-z0-9_]{5,32}$/.test(username)) return toast('Введи корректный Telegram username');
-    const ownerId=tg?.initDataUnsafe?.user?.id;
-    if(!ownerId) return toast('Открой игру через Telegram, чтобы создать приглашение');
-    const payload='coop'+String(ownerId).slice(-20);
-    const link='https://t.me/KittyForAngelina_bot/tabbylove?startapp='+encodeURIComponent(payload);
-    const message='Привет, @'+username+'! Давай вместе заботиться о нашем котике в Tabby Love 🐾';
-    const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);
-    if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
     const en=state.lang==='en';
@@ -859,14 +854,14 @@
       toast('Не удалось подключить облако Telegram — прогресс пока хранится на этом устройстве.');
     }
   } setInterval(()=>{
-    if (!gameReady) return;
+    if (!gameReady || (activeCoop && !activeCoop.isTickOwner)) return;
     const earned = incomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
     save(); render();
   },1000);
   state.needsAt = state.needsAt || Date.now();
   setInterval(()=>{
-    if (!gameReady) return;
+    if (!gameReady || (activeCoop && !activeCoop.isTickOwner)) return;
     const now = Date.now();
     const elapsed = Math.max(0, now - state.needsAt);
     state.needsAt = now;
@@ -900,5 +895,7 @@
   });
   render();
   applyLanguage();
-  startCloudSync();
+  startCloudSync().then(startCoopSystem).catch(error=>{
+    console.warn('Co-op startup failed:', error);
+  });
 })();
