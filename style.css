@@ -503,3 +503,89 @@ body[data-theme="amoled"] .room-sofa .sofa-leg{background:#79556b}
 body[data-theme="amoled"] .ui-icon{filter:brightness(0) invert(1)!important}
 body[data-theme="white"] .ui-icon{filter:invert(35%) sepia(13%) saturate(700%) hue-rotate(275deg) brightness(85%)!important}
 body[data-theme="pink"] .ui-icon{filter:invert(78%) sepia(18%) saturate(730%) hue-rotate(285deg) brightness(104%)!important}
+
+
+/* White theme: fully replace legacy dark/static upgrade-menu styling */
+body[data-theme="white"] .modal .upgrade-wallet{
+  background:linear-gradient(120deg,#fff7fb,#f2e5ed)!important;
+  border:1px solid #e3cbd9!important;box-shadow:0 5px 16px #8b617515!important
+}
+body[data-theme="white"] .modal .upgrade-wallet span{color:#806879!important}
+body[data-theme="white"] .modal .upgrade-wallet b{color:#a84475!important}
+body[data-theme="white"] .modal .upgrade-section-title b{color:#382b36!important}
+body[data-theme="white"] .modal .upgrade-section-title small{color:#887987!important}
+body[data-theme="white"] .modal .upgrade-section-title>span{
+  background:linear-gradient(145deg,#fff,#f3e4ed)!important;border:1px solid #e4c8d8!important;color:#b34f80!important
+}
+body[data-theme="white"] .modal .upgrade-card,
+body[data-theme="white"] .modal .skill-upgrade{
+  background:linear-gradient(150deg,#fff 0%,#fbf6f9 100%)!important;
+  border:1px solid #e7d8e1!important;box-shadow:0 5px 15px #6d4a5c12!important;color:#382d37!important
+}
+body[data-theme="white"] .modal .upgrade-mark,
+body[data-theme="white"] .modal .skill-mark{
+  background:linear-gradient(145deg,#fff0f7,#f4e3ed)!important;border:1px solid #e5c7d7!important;color:#a94475!important
+}
+body[data-theme="white"] .modal .upgrade-level{color:#b34f80!important}
+body[data-theme="white"] .modal .upgrade-name,
+body[data-theme="white"] .modal .skill-upgrade>b{color:#382b36!important}
+body[data-theme="white"] .modal .upgrade-desc,
+body[data-theme="white"] .modal .skill-upgrade small{color:#807380!important}
+body[data-theme="white"] .modal .upgrade-bonus{
+  background:#f7edf3!important;color:#8d5271!important;border:1px solid #ecdae5!important
+}
+body[data-theme="white"] .modal .upgrade-buy{
+  background:linear-gradient(135deg,#d66f9e,#bd5687)!important;color:#fff!important;
+  border:1px solid #bd5687!important;box-shadow:0 3px 9px #b64f801f!important
+}
+body[data-theme="white"] .modal .upgrade-buy:disabled{background:#e9e1e6!important;color:#9b9098!important;border-color:#e1d8de!important;box-shadow:none!important}
+
+/* A warmer, layered little room in every theme */
+.scene{
+  background:
+    radial-gradient(ellipse at 50% 100%,#fff8 0 1%,transparent 42%),
+    linear-gradient(90deg,transparent 0 7%,#ffffff0a 7.2% 7.5%,transparent 7.7% 92%,#ffffff0a 92.2% 92.5%,transparent 92.7%),
+    linear-gradient(180deg,#00000008 0 68%,#00000012 68.2% 69%,transparent 69.2%),
+    linear-gradient(180deg,#c9b9c9 0%,#e8d5df 67%,#c59fb3 68%,#a98299 100%)!important;
+  box-shadow:inset 0 0 0 1px #ffffff55,inset 0 -18px 28px #63465a22,0 8px 22px #60435b20!important
+}
+.scene .window{
+  box-shadow:0 0 0 5px #ffffff35,0 7px 18px #59435424,inset 0 0 0 2px #ffffff66!important;
+  border-radius:10px!important
+}
+.scene .window:before{
+  content:""!important;position:absolute!important;left:0!important;right:0!important;top:48%!important;height:4px!important;
+  background:#956d85!important;opacity:.9!important
+}
+.scene .room-sofa{
+  filter:drop-shadow(0 8px 6px #47304744)!important
+}
+.scene .room-sofa:before{
+  content:""!important;position:absolute!important;z-index:-1!important;left:-18px!important;right:-18px!important;
+  bottom:-8px!important;height:18px!important;border-radius:50%!important;
+  background:radial-gradient(ellipse,#75566f44,transparent 72%)!important
+}
+.scene .room-sofa:after{
+  content:""!important;position:absolute!important;right:-54px!important;bottom:2px!important;width:39px!important;height:58px!important;
+  background:
+    radial-gradient(ellipse at 48% 15%,#77977d 0 21%,transparent 23%),
+    radial-gradient(ellipse at 20% 38%,#71947b 0 22%,transparent 24%),
+    radial-gradient(ellipse at 78% 42%,#8baa83 0 22%,transparent 24%),
+    linear-gradient(90deg,transparent 44%,#a77c68 45% 57%,transparent 58%)!important;
+  filter:drop-shadow(0 3px 3px #45304433)!important
+}
+body[data-theme="pink"] .scene{
+  background:
+    radial-gradient(ellipse at 50% 100%,#ffe8f488 0 1%,transparent 42%),
+    linear-gradient(180deg,#b9c8d8 0%,#eacbd9 67%,#c99db4 68%,#a97991 100%)!important
+}
+body[data-theme="white"] .scene{
+  background:
+    radial-gradient(ellipse at 50% 100%,#fff9 0 1%,transparent 42%),
+    linear-gradient(180deg,#d8e6ee 0%,#f5e6ed 67%,#dfc5d5 68%,#c5a2b8 100%)!important
+}
+body[data-theme="amoled"] .scene{
+  background:
+    radial-gradient(ellipse at 50% 100%,#ffb9d21c 0 1%,transparent 42%),
+    linear-gradient(180deg,#172432 0%,#30202d 67%,#171018 68%,#080808 100%)!important
+}
