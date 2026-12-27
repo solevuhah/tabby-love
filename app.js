@@ -384,6 +384,21 @@
       const result = await coopApi('coop_accept_invite', { token });
       $('modal').classList.remove('open');
       activateCoopSession(result.session);
+      // Joining an existing kitten completes only the invitee's onboarding flag.
+      // Do not change the shared pet, its name, inventory, currency or progress.
+      const ownName = String(tg?.initDataUnsafe?.user?.first_name || '').trim().slice(0,18);
+      if (!state.ownerName && ownName) state.ownerName = ownName;
+      state.onboardingDone = true;
+      state.introVersion = 1;
+      if (personalCoopState) {
+        personalCoopState.ownerName = state.ownerName || ownName || 'Хозяин';
+        personalCoopState.onboardingDone = true;
+        personalCoopState.introVersion = 1;
+        try { localStorage.setItem(COOP_PERSONAL_KEY, JSON.stringify(personalCoopState)); } catch {}
+      }
+      $('intro').classList.remove('open');
+      render();
+      save();
       toast('Общий питомец создан! Теперь вы заботитесь о нём вдвоём 🐾');
     } catch (error) {
       toast(error.code === 'PLAYER_ALREADY_IN_COOP'
@@ -1188,24 +1203,9 @@
     applyOffline();
     updateLoginStreak();
     render();
-    // A player opening a co-op invitation is joining an existing kitten,
-    // not creating a second one. Skip the box animation and onboarding wizard.
-    // Only mark the intro as seen; never alter the pet, economy or shared progress.
-    if (coopLaunchToken()) {
-      if (Number(state.introVersion || 0) < 1) {
-        state.introVersion = 1;
-        state.onboardingDone = true;
-        if (!state.ownerName) {
-          state.ownerName = String(tg?.initDataUnsafe?.user?.first_name || '').trim().slice(0,18);
-        }
-        save();
-      }
-      $('intro').classList.remove('open');
-    } else if (Number(state.introVersion || 0) < 1) {
-      startIntro();
-    } else {
-      $('intro').classList.remove('open');
-    }
+    // Onboarding is shown only after co-op status/invite checks have finished.
+    // This prevents a first-time invitee from seeing the box before the invite modal.
+    $('intro').classList.remove('open');
   }
   function validSave(value) {
     return value && typeof value === 'object' && Number.isFinite(Number(value.level)) &&
@@ -1342,7 +1342,17 @@
   });
   render();
   applyLanguage();
-  startCloudSync().then(startCoopSystem).catch(error=>{
+  startCloudSync().then(async()=>{
+    await startCoopSystem();
+    // Run the box only for a genuinely new solo player, after checking
+    // whether this Telegram account is already in a co-op or has an invite.
+    if (!activeCoop && !coopLaunchToken() && Number(state.introVersion || 0) < 1) {
+      startIntro();
+    } else {
+      $('intro').classList.remove('open');
+    }
+  }).catch(error=>{
     console.warn('Co-op startup failed:', error);
+    if (!activeCoop && !coopLaunchToken() && Number(state.introVersion || 0) < 1) startIntro();
   });
 })();
