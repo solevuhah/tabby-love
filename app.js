@@ -442,40 +442,45 @@
     serverReady = false;
     const localState = normalizeState(JSON.parse(JSON.stringify(state)));
     const hasInitData = !!(tg && tg.initData);
+    let resetAt = 0;
+    let resetIsNewOnThisDevice = false;
 
     if (hasInitData) {
       try {
         const result = await serverRequest('load');
-        const resetAt = Number(result.resetAt || 0);
+        resetAt = Number(result.resetAt || 0);
         let knownResetAt = 0;
         try { knownResetAt = Number(localStorage.getItem(RESET_KEY) || 0); } catch {}
-        const resetIsNewOnThisDevice = resetAt > knownResetAt;
+        resetIsNewOnThisDevice = resetAt > knownResetAt;
         if (resetIsNewOnThisDevice) {
-          // Сервер сообщил о новом общем сбросе: игнорируем локальные копии,
-          // даже если их last позже resetAt из-за старого клиента.
+          // Новое поколение сброса: старые локальные данные больше не используются.
           state = fresh();
-          // Фиксируем поколение сразу: если первая облачная запись не пройдёт,
-          // следующий запуск продолжит с локального свежего состояния, а не сбросит снова.
-          try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
         } else if (result.save && validSave(result.save)) {
-          // Cloudflare D1 — источник истины для телефона и Telegram Web.
           state = normalizeState(result.save);
         } else {
-          // Переносим локальное сохранение только если сервер ещё не объявлял сброс.
           state = localState;
         }
-        // Каждое облачное сохранение привязано к текущей версии общего сброса.
+
         state.globalResetAt = resetAt;
-        // Сохраняем отметку сброса только после успешной записи нового состояния.
         await serverRequest('save', state);
         try { localStorage.setItem(RESET_KEY, String(resetAt)); } catch {}
         serverReady = true;
       } catch (e) {
         console.warn('Tabby Love save server unavailable:', e);
-        state = localState;
+        if (resetIsNewOnThisDevice) {
+          // Если облако временно недоступно во время общего сброса,
+          // сохраняем новый старт локально, а не возвращаем старый прогресс.
+          state = fresh();
+          state.globalResetAt = resetAt;
+          try {
+            localStorage.setItem(KEY, JSON.stringify(state));
+            localStorage.setItem(RESET_KEY, String(resetAt));
+          } catch {}
+        } else {
+          state = localState;
+        }
       }
     } else {
-      // Вне Telegram игра продолжает работать с локальным сохранением.
       state = localState;
       console.warn('Telegram initData недоступен: используется локальное сохранение устройства.');
     }
@@ -483,7 +488,7 @@
     finishGame();
     save();
     if (!serverReady && hasInitData) {
-      toast('Облачный сервер пока недоступен — прогресс временно сохраняется на устройстве.');
+      toast('Облачное сохранение недоступно — прогресс пока хранится только на этом устройстве.');
     }
   } setInterval(()=>{
     if (!gameReady) return;
