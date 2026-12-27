@@ -836,27 +836,38 @@
     if (!layer) return;
     layer.classList.add('open');
     const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
+    const steps = Array.from(form.querySelectorAll('[data-intro-step]'));
+    const stepNext = $('introStepNext');
+    let currentStep = 0;
+    const showStep = index => {
+      currentStep = index;
+      steps.forEach((step, i) => step.hidden = i !== index);
+      const titles = ['Сначала познакомимся с котиком!','Как назовём нового друга?','А как зовут его человека?','Как к тебе обращаться?'];
+      $('introLead').textContent = titles[index];
+      stepNext.textContent = index === steps.length - 1 ? 'Завершить знакомство ♡' : 'Далее →';
+      if (index === 1) $('introName').focus();
+      if (index === 2) $('ownerNameInput').focus();
+    };
     if (state.onboardingDone && !state.ownerName) {
       $('introLead').textContent = 'Осталось познакомить котика с хозяином!';
       $('introName').value = state.name || '';
       box.classList.add('opening'); box.parentElement.classList.add('revealing');
-      next.hidden = true; form.classList.add('visible');
+      next.hidden = true; form.classList.add('visible'); showStep(2);
     }
     next.onclick = () => {
       if (box.classList.contains('opening')) return;
       box.classList.add('opening'); box.parentElement.classList.add('revealing'); next.disabled = true;
-      setTimeout(() => {
-        $('introLead').textContent = 'Привет! Как назовём нового друга?';
-        form.classList.add('visible'); next.hidden = true; $('introName').focus();
-      }, 1350);
+      setTimeout(() => { form.classList.add('visible'); next.hidden = true; showStep(0); }, 1350);
     };
-    form.onsubmit = e => {
-      e.preventDefault();
-      const value = $('introName').value.trim().slice(0,18);
-      const owner = $('ownerNameInput').value.trim().slice(0,18);
-      if (!value) { $('introName').focus(); return; }
-      if (!owner) { $('ownerNameInput').focus(); return; }
-      state.name = value; state.ownerName = owner;
+    stepNext.onclick = () => {
+      if (currentStep === 1 && !$('introName').value.trim()) { $('introName').focus(); return; }
+      if (currentStep === 2 && !$('ownerNameInput').value.trim()) { $('ownerNameInput').focus(); return; }
+      if (currentStep < steps.length - 1) { showStep(currentStep + 1); return; }
+      const catName = $('introName').value.trim().slice(0,18);
+      const ownerName = $('ownerNameInput').value.trim().slice(0,18);
+      if (!catName || !ownerName) return;
+      state.name = catName; state.ownerName = ownerName;
+      state.catGender = document.querySelector('input[name="introCatGender"]:checked')?.value || 'male';
       state.ownerGender = document.querySelector('input[name="ownerGender"]:checked')?.value || 'female';
       if (!state.onboardingDone) {
         state.hunger = 100; state.happy = 100; state.energy = 100; state.clean = 100;
@@ -864,8 +875,9 @@
       }
       state.onboardingDone = true;
       save(); render(); layer.classList.remove('open');
-      toast('Теперь '+value+' и '+owner+' — одна команда ♡');
+      toast('Теперь '+catName+' и '+ownerName+' — одна команда ♡');
     };
+    form.onsubmit = e => e.preventDefault();
   }
   $('renameBtn').onclick=rename;
   const scene=$('scene');
