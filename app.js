@@ -55,7 +55,8 @@
     if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
 
     if (CLOUDFLARE_API_URL) {
-      return fetch(CLOUDFLARE_API_URL.replace(/\\/$/, '') + '/api', {
+      const apiBase = CLOUDFLARE_API_URL.endsWith('/') ? CLOUDFLARE_API_URL.slice(0, -1) : CLOUDFLARE_API_URL;
+      return fetch(apiBase + '/api', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, initData, data: data || null })
