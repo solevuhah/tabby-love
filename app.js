@@ -364,8 +364,18 @@
       const owned=state.decorOwned.includes(d.id);
       if(!owned){if(state.coins<d.price)return toast('Пока не хватает монеток 🪙');state.coins-=d.price;state.decorOwned.push(d.id);}
       state.decorEquipped[d.type]=d.id;
-      save();render();shop();toast('Предмет установлен в комнате ♡');
+      save();render();roomCustomize();toast('Предмет установлен в комнате ♡');
     });
+  }
+  function roomCustomize(){
+    openModal('<h3>🏡 Комната</h3><p class="modal-sub">Выбирай мебель и украшения, а затем расставляй их в комнате.</p>'+decorShopMarkup()+
+      '<button class="primary-btn" id="startRoomEdit" style="width:100%;margin-top:12px">✥ Редактировать расположение</button>');
+    bindDecorShop();
+    $('startRoomEdit').onclick=()=>{
+      $('modal').classList.remove('open');
+      roomEditing=true;editor.hidden=false;scene.classList.add('room-editing');
+      $('editorSelected').textContent='Нажми на предмет';
+    };
   }
   function shop() {
     const itemCard = it => {
@@ -547,17 +557,14 @@
   function selectEditObject(key,el){if(!el)return;selectedKey=key;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));el.classList.add('edit-selected');$('editorSelected').textContent=roomObjectLabel(key);const p=state.decorLayout[key]||{};sizeInput.value=Math.round((key==='pet-wrap'?(state.petScale||1):(p.scale||1))*100);}
   sizeInput.oninput=()=>{if(!selectedKey)return;const el=Array.from(scene.children).find(n=>roomObjectKey(n)===selectedKey);const v=Number(sizeInput.value)/100;if(selectedKey==='pet-wrap')state.petScale=v;else{state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].scale=v;}if(el)el.style.scale=String(v);save();};
   function finishRoomEdit(){roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
-  $('editRoomBtn').onclick=()=>{
-    roomEditing=!roomEditing;
-    editor.hidden=!roomEditing;
-    scene.classList.toggle('room-editing',roomEditing);
-    if(roomEditing){$('editorSelected').textContent='Нажми на предмет';}
-    else{dragObject=null;dragStart=null;scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;save();}
-  };
+  $('editRoomBtn').onclick=()=>roomCustomize();
   $('finishRoomEdit').onclick=finishRoomEdit;
   $('roomStock').onclick=()=>{
-    state.decorEquipped={};state.decorLayout={};state.petScale=1;
-    save();render();toast('Исходный вид комнаты восстановлен');
+    state.decorEquipped={wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'};
+    state.decorLayout={};state.petScale=1;
+    save();render();$('editorSelected').textContent='Нажми на предмет';
+    $('editorSize').value=100;
+    toast('Комната возвращена к виду по умолчанию');
   };
   scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);dragObject=el;const sr=scene.getBoundingClientRect(),r=el.getBoundingClientRect();dragStart={grabX:e.clientX-r.left,grabY:e.clientY-r.top,transformX:r.left-sr.left-el.offsetLeft,transformY:r.top-sr.top-el.offsetTop,sceneRect:sr};scene.setPointerCapture(e.pointerId);},true);
   scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const px=e.clientX-dragStart.sceneRect.left-dragStart.grabX-dragStart.transformX,py=e.clientY-dragStart.sceneRect.top-dragStart.grabY-dragStart.transformY;const x=Math.max(0,Math.min(100,px/dragStart.sceneRect.width*100)),y=Math.max(0,Math.min(100,py/dragStart.sceneRect.height*100));dragObject.style.position='absolute';dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
