@@ -412,3 +412,20 @@ body[data-theme="outline"] .bottom-nav,body[data-theme="amoled"] .bottom-nav{bac
 body[data-theme="outline"] .bottom-nav .nav-item,body[data-theme="amoled"] .bottom-nav .nav-item{background:#080808!important;color:#f08ab8!important;border:1px solid #fff!important;border-radius:999px!important}
 body[data-theme="outline"] .bottom-nav .nav-item.active,body[data-theme="amoled"] .bottom-nav .nav-item.active{background:#080808!important;color:#ff8fbe!important;border:1px solid #ff8fbe!important;box-shadow:0 0 0 1px #ff8fbe44!important}
 body[data-theme="outline"] .bottom-nav .nav-item .nav-icon,body[data-theme="amoled"] .bottom-nav .nav-item .nav-icon{filter:invert(69%) sepia(30%) saturate(1100%) hue-rotate(287deg) brightness(102%)!important;opacity:1!important}
+
+/* Rounded individual bottom tab buttons */
+.bottom-nav{border-radius:28px!important;overflow:visible!important}
+.bottom-nav>.nav-item,.bottom-nav .nav-item{border-radius:999px!important;min-height:52px!important;overflow:hidden!important}
+body[data-theme="outline"] .bottom-nav>.nav-item,body[data-theme="amoled"] .bottom-nav>.nav-item{border-radius:999px!important;background:#080808!important;color:#ff91bd!important;border:1px solid #fff!important}
+body[data-theme="outline"] .bottom-nav>.nav-item.active,body[data-theme="amoled"] .bottom-nav>.nav-item.active{background:#080808!important;color:#ff91bd!important;border-color:#ff91bd!important}
+body[data-theme="outline"] .bottom-nav>.nav-item .nav-icon,body[data-theme="amoled"] .bottom-nav>.nav-item .nav-icon{filter:invert(69%) sepia(30%) saturate(1100%) hue-rotate(287deg) brightness(102%)!important}
+/* CSS-drawn sofa in the window's pastel frame style — no emoji decor */
+.scene .room-sofa{display:block!important;position:absolute;z-index:1;left:7%;bottom:14%;width:116px;height:68px;filter:drop-shadow(0 7px 5px #3c2b3c33)}
+.room-sofa span{position:absolute;display:block}
+.room-sofa .sofa-back{left:9px;right:9px;top:3px;height:42px;border:3px solid #956d85;border-radius:17px 17px 8px 8px;background:linear-gradient(145deg,#f1dce7,#d8b6cb)}
+.room-sofa .sofa-seat{left:4px;right:4px;top:32px;height:22px;border:3px solid #956d85;border-radius:10px;background:linear-gradient(180deg,#e9ccdc,#c99eb9)}
+.room-sofa .sofa-arm{top:25px;width:17px;height:31px;border:3px solid #956d85;border-radius:9px;background:#e4c6d8}
+.room-sofa .sofa-arm-left{left:0}.room-sofa .sofa-arm-right{right:0}
+.room-sofa .sofa-leg{bottom:0;width:5px;height:12px;border-radius:3px;background:#805d76}
+.room-sofa .sofa-leg-left{left:17px}.room-sofa .sofa-leg-right{right:17px}
+.scene .pet-wrap{z-index:3!important}.scene .scene-tag{z-index:4!important}
