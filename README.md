@@ -45,4 +45,16 @@ PNG из архива сохранены в `assets/cats/...` без замен�
 - Только один открытый клиент пары начисляет пассивный доход и изменяет потребности питомца; второй получает обновления с сервера.
 - Выход любого участника завершает совместную сессию для обоих. Личные сохранения не перезаписываются.
 - Совместные API-действия работают через `worker/src/index.js` и D1. Worker создаёт таблицы совместной игры при первом запросе.
-- После публикации Worker впиши его полный адрес с путём `/api` в атрибут `content` у `meta name="tabby-worker-api"` в `index.html`. Пока этот атрибут пуст, кнопка совместной игры сообщает, что сервер не подключён.
+- Адрес Worker уже подключён в `index.html`: `https://tabby-love.sonlebedevv2.workers.dev/api`.
+
+### Публикация Worker в Cloudflare
+
+В репозитории добавлен workflow `.github/workflows/deploy-worker.yml`. Он проверяет синтаксис Worker и публикует его при изменениях в папке `worker/`, а также поддерживает ручной запуск через GitHub Actions.
+
+Для первого запуска добавь в GitHub репозитория секрет с именем `CLOUDFLARE_API_TOKEN`:
+1. Открой **Settings → Secrets and variables → Actions**.
+2. Нажми **New repository secret**.
+3. Имя: `CLOUDFLARE_API_TOKEN`.
+4. В значение вставь Cloudflare API token с правом **Edit Cloudflare Workers**, ограниченный нужным аккаунтом.
+
+После этого открой **Actions → Deploy Cloudflare Worker → Run workflow**. Сам токен не добавляй в файлы репозитория и никому не отправляй в сообщениях.
