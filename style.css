@@ -862,3 +862,10 @@ body[data-theme="amoled"] .scene{
 /* Care controls stay visible and clickable on mobile. */
 .room-card .actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:4!important;min-height:64px!important}
 .room-card .actions button{display:flex!important;visibility:visible!important;opacity:1!important;min-height:58px!important;pointer-events:auto!important}
+
+
+/* Keep every care action visible above room-editor controls on narrow Telegram screens. */
+.room-card>.actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-height:68px!important;visibility:visible!important;opacity:1!important;overflow:visible!important;position:relative!important;z-index:20!important}
+.room-card>.actions>[data-action]{display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;min-width:0!important;min-height:64px!important;padding:8px 1px!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;white-space:normal!important}
+.room-card>.actions>[data-action] .care-emoji{display:block!important;font-size:20px!important;line-height:1.2!important}
+.scene.room-editing>.window,.scene.room-editing>.decor-tv-table,.scene.room-editing>.decor-tv,.scene.room-editing>.decor-rug,.scene.room-editing>.decor-painting,.scene.room-editing>.decor-litter,.scene.room-editing>.decor-plant,.scene.room-editing>.decor-shelf,.scene.room-editing>.room-sofa,.scene.room-editing>.pet-wrap,.scene.room-editing>.scene-tag{cursor:grab!important;touch-action:none!important}
