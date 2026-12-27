@@ -872,3 +872,21 @@ body[data-theme="amoled"] .scene{
 
 /* Room editor header actions stay at the top; avoid ghost plant/tree layers. */
 .room-editor .editor-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.room-editor .editor-actions{display:flex;align-items:center;gap:6px;flex:none}.room-editor .editor-actions button{margin:0}.room-editor .room-stock-btn{width:auto;padding:6px 9px!important}.room-editor .editor-selected-label{font-size:11px;text-align:center;color:inherit}.scene .decor-plant::before,.scene .decor-plant::after{content:none!important;display:none!important}
+
+
+/* Full-screen room editor: keep the normal game UI out of the way. */
+body.room-edit-mode{overflow:hidden!important}
+body.room-edit-mode:before{content:"";position:fixed;inset:0;background:#100d13;z-index:90}
+body.room-edit-mode .scene{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;z-index:91!important;outline:0!important;overflow:hidden!important}
+body.room-edit-mode .room-editor{position:fixed!important;z-index:93!important;left:12px!important;right:12px!important;top:calc(env(safe-area-inset-top) + 10px)!important;width:auto!important;max-width:480px!important;margin:0 auto!important;padding:12px 14px!important;gap:9px!important;border-radius:16px!important;box-shadow:0 8px 30px #0008!important}
+body.room-edit-mode .room-editor .editor-top{gap:8px!important}
+body.room-edit-mode .room-editor .editor-actions{display:flex!important;gap:7px!important;align-items:center!important}
+body.room-edit-mode .room-editor .editor-actions button{width:auto!important;white-space:nowrap!important;padding:8px 11px!important}
+body.room-edit-mode .room-editor .editor-selected-label{display:block!important;text-align:center!important}
+body.room-edit-mode .room-editor label{display:flex!important;align-items:center!important;gap:12px!important}
+body.room-edit-mode .room-editor input{flex:1!important;width:auto!important;min-width:0!important}
+body.room-edit-mode .scene .pet-wrap{max-height:52vh}
+@media(max-height:520px){
+ body.room-edit-mode .room-editor{top:calc(env(safe-area-inset-top) + 6px)!important;padding:7px 10px!important;gap:5px!important}
+ body.room-edit-mode .room-editor label{font-size:10px!important}
+}
