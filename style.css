@@ -455,3 +455,51 @@ body[data-theme="amoled"] .room-sofa .sofa-arm{border-color:#79556b;background:#
 body[data-theme="amoled"] .room-sofa .sofa-leg{background:#79556b}
 .scene .window{display:block!important}
 @media(max-width:370px){.bottom-nav .nav-item .nav-label{font-size:7px;padding:3px 5px}.bottom-nav{gap:1px!important}}
+
+
+/* Unified palettes for every game screen and modal */
+body[data-theme="pink"]{--bg:#100d13;--panel:#211923;--panel2:#2b202d;--line:#69445b;--ink:#fff0f6;--muted:#c4aaba;--pink:#f08ab8;--pink2:#d86b9d;--shadow:0 10px 28px #0003;color-scheme:dark;background:radial-gradient(ellipse at 50% -10%,#42283d,#100d13 65%) fixed!important}
+body[data-theme="white"]{--bg:#f5f1f4;--panel:#fff;--panel2:#f4edf2;--line:#e2d5dd;--ink:#302630;--muted:#756875;--pink:#c85c8d;--pink2:#b84f80;--shadow:0 8px 25px #38233312;color-scheme:light;background:#f5f1f4!important}
+body[data-theme="amoled"]{--bg:#000;--panel:#050505;--panel2:#101010;--line:#292929;--ink:#fff;--muted:#c8c8c8;--pink:#ff8fbd;--pink2:#f06da6;--shadow:0 10px 28px #000;color-scheme:dark;background:#000!important}
+html,body{background:var(--bg)!important;color:var(--ink)!important}
+.room-card,.wallet,.streak-pill,.bottom-nav,.status,.actions button,.quick-card,.rebirth-card,.daily-card,.shop-item,.upgrade-card,.skill-upgrade,.profile-tile,.settings-section,.theme-option,.room-option,.cat-skin-option,.room-upgrade-row,.bed-card,.upgrade-special,.collection-item,.collection-summary,.collection-skills article{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.economy-strip>div,.theme-option,.room-option,.cat-skin-option,.collection-item,.collection-skills article{background:var(--panel2)!important}
+.modal,.intro-card,.streak-pop{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.modal h3,.modal h4,.modal b,.room-card h2,.room-card .status-top,.upgrade-name,.shop-item b,.room-upgrade-name b,.collection-item-name,.profile-tile b,.intro-card h2,.streak-title{color:var(--ink)!important}
+.modal p,.modal-sub,.upgrade-desc,.shop-item small,.room-upgrade-name small,.collection-item-desc,.profile-tile small,.intro-card p,.streak-pop p{color:var(--muted)!important}
+.modal h3{border-color:var(--line)!important;text-shadow:none!important}
+.modal-close,.icon-btn{background:var(--panel2)!important;color:var(--pink)!important;border-color:var(--line)!important}
+.actions button{color:var(--ink)!important}
+.actions button:active{background:var(--panel2)!important;border-color:var(--pink)!important}
+.shop-item button,.upgrade-buy,.primary-btn,.rebirth-card button,.daily-card button{background:var(--pink)!important;color:#fff!important;border:1px solid var(--pink)!important}
+.text-input{background:var(--panel2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.gender-choice label{background:var(--panel2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.theme-option.selected,.cat-skin-option.selected{border-color:var(--pink)!important}
+.scene{border-color:var(--line)!important}
+.scene-tag{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.status-top span{color:var(--ink)!important}.bar{background:var(--line)!important}
+.bottom-nav{background:var(--panel)!important}
+.bottom-nav .nav-item{background:transparent!important;color:var(--muted)!important}
+.bottom-nav .nav-item.active{color:var(--pink)!important}
+.bottom-nav .nav-item.active .nav-label{background:color-mix(in srgb,var(--pink) 15%,transparent)!important;border-color:color-mix(in srgb,var(--pink) 60%,transparent)!important;color:var(--pink)!important}
+.toast{background:var(--panel2)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.intro-backdrop{background:var(--bg)!important}
+.intro-name-form label,.owner-label{color:var(--ink)!important}
+.profile-hero,.coop-invite{background:var(--panel2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.profile-kicker,.coop-invite>b{color:var(--pink)!important}
+body[data-theme="pink"] .scene{background:linear-gradient(180deg,#b8c9d9 0%,#e8cbd9 48%,#c89db4 49%,#a97991 100%)!important}
+body[data-theme="white"] .scene{background:linear-gradient(180deg,#dce9f1 0%,#f5e7ee 52%,#dfc5d5 53%,#c9a8bb 100%)!important}
+body[data-theme="white"] .scene .window{border-color:#b99eaf!important;background:linear-gradient(#b9d7e8,#f8e4ed)!important}
+body[data-theme="white"] .room-sofa .sofa-back{border-color:#b99eaf;background:linear-gradient(145deg,#fff,#eadce7)}
+body[data-theme="white"] .room-sofa .sofa-seat{border-color:#b99eaf;background:linear-gradient(180deg,#f3e2ec,#d8bfd0)}
+body[data-theme="white"] .room-sofa .sofa-arm{border-color:#b99eaf;background:#ead8e5}
+body[data-theme="white"] .room-sofa .sofa-leg{background:#a98b9f}
+body[data-theme="amoled"] .scene{background:linear-gradient(180deg,#101820 0%,#17121a 52%,#090909 53%,#000 100%)!important}
+body[data-theme="amoled"] .scene .window{border-color:#684256!important;background:linear-gradient(#1d2b3b,#33202d)!important}
+body[data-theme="amoled"] .room-sofa .sofa-back{border-color:#79556b;background:linear-gradient(145deg,#392737,#241a27)}
+body[data-theme="amoled"] .room-sofa .sofa-seat{border-color:#79556b;background:linear-gradient(180deg,#392536,#211821)}
+body[data-theme="amoled"] .room-sofa .sofa-arm{border-color:#79556b;background:#302030}
+body[data-theme="amoled"] .room-sofa .sofa-leg{background:#79556b}
+body[data-theme="amoled"] .ui-icon{filter:brightness(0) invert(1)!important}
+body[data-theme="white"] .ui-icon{filter:invert(35%) sepia(13%) saturate(700%) hue-rotate(275deg) brightness(85%)!important}
+body[data-theme="pink"] .ui-icon{filter:invert(78%) sepia(18%) saturate(730%) hue-rotate(285deg) brightness(104%)!important}
