@@ -114,8 +114,13 @@ async function handleApi(request, env) {
     const meta = await env.DB.prepare("SELECT value FROM settings WHERE key = 'GLOBAL_RESET_AT'").first();
     const resetAt = Number(meta?.value || 0);
     let saved = null;
-    if (row?.save_json && Number(row.updated_at || 0) > resetAt) {
-      try { saved = JSON.parse(row.save_json); } catch {}
+    if (row?.save_json) {
+      try {
+        const candidate = JSON.parse(row.save_json);
+        // A save is visible only when it belongs to the current reset generation.
+        if (Number(candidate?.globalResetAt || 0) === resetAt &&
+            Number(row.updated_at || 0) >= resetAt) saved = candidate;
+      } catch {}
     }
     return response({ ok: true, save: saved, resetAt });
   }
