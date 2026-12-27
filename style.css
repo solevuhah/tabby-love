@@ -842,68 +842,86 @@ body[data-theme="amoled"] .scene{
 .scene .scene-tag{position:absolute!important;top:9px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:8!important;white-space:nowrap!important}
 .scene:after{content:none!important;display:none!important}
 
+
 .room-head-actions{display:flex;align-items:center;gap:7px}
-.room-editor{display:flex;flex-direction:column;gap:9px;padding:11px 13px;margin:8px 0;border:1px solid #d8b4c9;border-radius:14px;background:linear-gradient(145deg,#fff5fa,#f0e2ed);color:#533e50;font-size:12px}
-.room-editor[hidden]{display:none!important}.room-editor .editor-top{display:flex;align-items:center;justify-content:space-between}
-.room-editor button{border:0;border-radius:10px;padding:7px 12px;background:#b77d9c;color:white;font-weight:700}
-.room-editor label{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.room-editor select{max-width:58%;padding:7px;border:1px solid #d7b6c9;border-radius:9px;background:white;color:#503b4c}
-.room-editor input{width:52%;accent-color:#b77d9c}.room-editor small{color:#806b7b;line-height:1.35}
-.scene.room-editing{outline:2px dashed #c47fa4;outline-offset:2px}
-.scene .edit-draggable{cursor:grab;touch-action:none;outline:1px dashed #c47fa4;outline-offset:2px}
-.scene .edit-selected{outline:2px solid #e58ab5!important;outline-offset:3px!important}
 
-.room-editor{display:flex;flex-direction:column;gap:5px;padding:7px 9px;margin:5px 0;border:1px solid #d8b4c9;border-radius:12px;background:linear-gradient(145deg,#fff5fa,#f0e2ed);color:#533e50;font-size:11px}.room-editor[hidden]{display:none!important}.room-editor .editor-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}.room-editor .editor-top b{white-space:nowrap}.room-editor #editorSelected{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.room-editor button{flex:none;border:0;border-radius:9px;padding:6px 9px;background:#b77d9c;color:white;font-weight:700}.room-editor label{display:flex;align-items:center;gap:8px;font-weight:700}.room-editor input{width:100%;min-width:0;accent-color:#b77d9c}.scene.room-editing{outline:2px dashed #c47fa4;outline-offset:1px;touch-action:none}.scene.room-editing *{touch-action:none}.scene .edit-selected{outline:2px solid #e58ab5!important;outline-offset:2px!important;filter:drop-shadow(0 0 3px #e58ab5)}
-.scene.room-editing,.scene.room-editing *{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}.scene.room-editing .edit-selected{outline:2px solid #e58ab5!important;outline-offset:2px!important;filter:drop-shadow(0 0 3px #e58ab5)}
-.room-stock-btn{margin:12px 0 4px;width:100%;background:#8c657d!important}.room-editor{margin-top:14px}.decor-store{max-height:none}.room-editor small{display:block;line-height:1.35;color:#806b7b}
-
-.room-stock-btn{width:100%;margin-top:4px;background:#8c657d!important;color:white;border:0;border-radius:9px;padding:7px}
-
-/* Care controls stay visible and clickable on mobile. */
+/* Main room care buttons remain unchanged and visible on compact Telegram screens. */
 .room-card .actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:4!important;min-height:64px!important}
 .room-card .actions button{display:flex!important;visibility:visible!important;opacity:1!important;min-height:58px!important;pointer-events:auto!important}
-
-
-/* Keep every care action visible above room-editor controls on narrow Telegram screens. */
-.room-card>.actions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-height:68px!important;visibility:visible!important;opacity:1!important;overflow:visible!important;position:relative!important;z-index:20!important}
-.room-card>.actions>[data-action]{display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;min-width:0!important;min-height:64px!important;padding:8px 1px!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;white-space:normal!important}
+.room-card>.actions{gap:5px!important;width:100%!important;overflow:visible!important}
+.room-card>.actions>[data-action]{min-width:0!important;white-space:normal!important}
 .room-card>.actions>[data-action] .care-emoji{display:block!important;font-size:20px!important;line-height:1.2!important}
-.scene.room-editing>.window,.scene.room-editing>.decor-tv-table,.scene.room-editing>.decor-tv,.scene.room-editing>.decor-rug,.scene.room-editing>.decor-painting,.scene.room-editing>.decor-litter,.scene.room-editing>.decor-plant,.scene.room-editing>.decor-shelf,.scene.room-editing>.room-sofa,.scene.room-editing>.pet-wrap,.scene.room-editing>.scene-tag{cursor:grab!important;touch-action:none!important}
 
-/* Room editor header actions stay at the top; avoid ghost plant/tree layers. */
-.room-editor .editor-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.room-editor .editor-actions{display:flex;align-items:center;gap:6px;flex:none}.room-editor .editor-actions button{margin:0}.room-editor .room-stock-btn{width:auto;padding:6px 9px!important}.room-editor .editor-selected-label{font-size:11px;text-align:center;color:inherit}.scene .decor-plant::before,.scene .decor-plant::after{content:none!important;display:none!important}
-
-
-/* Full-screen room editor: keep the normal game UI out of the way. */
-body.room-edit-mode{overflow:hidden!important}
-body.room-edit-mode:before{content:"";position:fixed;inset:0;background:#100d13;z-index:90}
-body.room-edit-mode .scene{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;z-index:91!important;outline:0!important;overflow:hidden!important}
-body.room-edit-mode .room-editor{position:fixed!important;z-index:93!important;left:12px!important;right:12px!important;top:calc(env(safe-area-inset-top) + 10px)!important;width:auto!important;max-width:480px!important;margin:0 auto!important;padding:12px 14px!important;gap:9px!important;border-radius:16px!important;box-shadow:0 8px 30px #0008!important}
-body.room-edit-mode .room-editor .editor-top{gap:8px!important}
-body.room-edit-mode .room-editor .editor-actions{display:flex!important;gap:7px!important;align-items:center!important}
-body.room-edit-mode .room-editor .editor-actions button{width:auto!important;white-space:nowrap!important;padding:8px 11px!important}
-body.room-edit-mode .room-editor .editor-selected-label{display:block!important;text-align:center!important}
-body.room-edit-mode .room-editor label{display:flex!important;align-items:center!important;gap:12px!important}
-body.room-edit-mode .room-editor input{flex:1!important;width:auto!important;min-width:0!important}
-body.room-edit-mode .scene .pet-wrap{max-height:52vh}
-@media(max-height:520px){
- body.room-edit-mode .room-editor{top:calc(env(safe-area-inset-top) + 6px)!important;padding:7px 10px!important;gap:5px!important}
- body.room-edit-mode .room-editor label{font-size:10px!important}
-}
-
-
-/* Dedicated room editor overlay: physically separates the editor from the home screen. */
+/* Dedicated room editor. It is completely detached from the home screen layout. */
 .room-editor-overlay[hidden]{display:none!important}
-.room-editor-overlay{position:fixed;inset:0;z-index:200;display:block;background:#100d13;overflow:hidden;padding:0;margin:0}
-.room-editor-stage{position:relative;width:100%;height:100dvh;min-height:100vh;overflow:hidden;background:#100d13}
-.room-editor-stage>.scene{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;border-radius:0!important;z-index:1!important;overflow:hidden!important;outline:0!important}
-.room-editor-stage>.room-editor{position:absolute!important;z-index:5!important;left:12px!important;right:12px!important;top:calc(env(safe-area-inset-top) + 10px)!important;width:auto!important;max-width:480px!important;margin:0 auto!important;padding:12px 14px!important;gap:9px!important;border-radius:16px!important;box-shadow:0 8px 30px #0008!important}
-.room-editor-stage>.room-editor .editor-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
-.room-editor-stage>.room-editor .editor-actions{display:flex!important;gap:7px!important;align-items:center!important}
-.room-editor-stage>.room-editor .editor-actions button{width:auto!important;white-space:nowrap!important;padding:8px 11px!important;margin:0!important}
-.room-editor-stage>.room-editor .editor-selected-label{display:block!important;text-align:center!important}
-.room-editor-stage>.room-editor label{display:flex!important;align-items:center!important;gap:12px!important}
-.room-editor-stage>.room-editor input{flex:1!important;width:auto!important;min-width:0!important}
-body.room-edit-mode:before{display:none!important;content:none!important}
-body.room-edit-mode .app-shell{visibility:hidden!important}
-@media(max-height:520px){.room-editor-stage>.room-editor{top:calc(env(safe-area-inset-top) + 6px)!important;padding:7px 10px!important;gap:5px!important}}
+.room-editor-overlay{
+  position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
+  padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 25%,#302031 0%,#100d13 72%);overflow:hidden;
+}
+.room-editor-panel{
+  width:min(100%,920px);height:100%;min-height:0;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;gap:12px;
+}
+.room-editor-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border:1px solid #50384b;border-radius:17px;
+  background:#211824;box-shadow:0 8px 28px #0005;
+}
+.room-editor-heading{display:flex;flex-direction:column;gap:3px;min-width:0}
+.room-editor-heading strong{font-size:14px;color:#f6c1d9;white-space:nowrap}
+.room-editor-heading span{font-size:11px;color:#bba8b6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:42vw}
+.room-editor-actions{display:flex;align-items:center;gap:7px;flex:none}
+.room-editor-actions button{
+  border:0;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:900;
+  color:#fff;background:#80556f;white-space:nowrap;min-height:38px;
+}
+.room-editor-actions .room-done-btn{background:#d979a5;color:#25141e}
+.room-editor-stage{
+  width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;touch-action:none;
+}
+.room-editor-stage>.scene{
+  width:min(100%,760px)!important;height:min(100%,580px)!important;min-height:260px!important;
+  max-width:760px!important;margin:0!important;flex:none!important;border-radius:20px!important;
+  position:relative!important;inset:auto!important;overflow:hidden!important;
+  box-shadow:0 14px 42px #0006;outline:2px solid #76516b!important;outline-offset:1px!important;
+}
+.room-editor-size{
+  display:flex;flex-direction:column;gap:7px;padding:12px 15px;
+  border:1px solid #50384b;border-radius:17px;background:#211824;box-shadow:0 8px 28px #0005;
+}
+.room-editor-size label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:900;color:#f5d9e6}
+.room-editor-size label b{color:#f3a3c6;font-size:13px;font-variant-numeric:tabular-nums}
+.room-editor-size input{width:100%;margin:0;accent-color:#e58ab5;touch-action:pan-x}
+.room-editor-size input:disabled{opacity:.38}
+.room-editor-size small{text-align:center;color:#bba8b6;font-size:10px;line-height:1.3}
+body.room-editor-open{overflow:hidden!important;overscroll-behavior:none}
+.scene.room-editing,.scene.room-editing *{
+  touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+.scene.room-editing>.window,.scene.room-editing>[data-room-key]{
+  cursor:grab!important;
+}
+.scene.room-editing>.room-object-selected{
+  outline:2px solid #ffb4d5!important;outline-offset:3px!important;
+  filter:drop-shadow(0 0 5px #e58ab5)!important;
+}
+.scene.room-editing>.room-object-selected:active{cursor:grabbing!important}
+@media(max-width:420px){
+  .room-editor-panel{gap:8px}
+  .room-editor-toolbar{padding:10px;gap:7px}
+  .room-editor-heading strong{font-size:12px}
+  .room-editor-heading span{font-size:10px;max-width:34vw}
+  .room-editor-actions{gap:5px}
+  .room-editor-actions button{padding:8px 9px;font-size:10px;min-height:36px}
+  .room-editor-size{padding:10px 12px}
+}
+@media(max-height:540px){
+  .room-editor-panel{gap:6px}
+  .room-editor-toolbar{padding:7px 10px}
+  .room-editor-size{padding:7px 11px;gap:4px}
+  .room-editor-size small{display:none}
+  .room-editor-stage>.scene{min-height:180px!important}
+}
