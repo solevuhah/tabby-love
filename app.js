@@ -162,7 +162,7 @@
   }
   const clamp = v => Math.max(0, Math.min(100, v));
   const round = n => Math.floor(n);
-  function levelNeed(level) { return Math.floor(100 * Math.pow(1.32, Math.max(0, level - 1))); }
+  function levelNeed(level) { return Math.floor(120 * Math.pow(1.38, Math.max(0, level - 1))); }
   function currentBed() { return beds[Math.min(state.rebirths, beds.length - 1)]; }
   function itemIncome() { return items.reduce((sum,it) => sum + (state.itemLevels[it.id] || 0) * it.income, 0); }
   function itemClick() { return items.reduce((sum,it) => sum + (state.itemLevels[it.id] || 0) * it.click, 0); }
@@ -175,7 +175,7 @@
   }
   function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
-  const NEED_RATES = { hunger: 1.2, happy: 0.8, energy: 0.9, clean: 0.9 }; // points per minute
+  const NEED_RATES = { hunger: 1.55, happy: 1.05, energy: 1.1, clean: 1.2 }; // points per minute
   function decayNeeds(elapsedMs, whileAway = false) {
     const minutes = Math.max(0, elapsedMs) / 60000;
     state.hunger = clamp(state.hunger - minutes * (state.itemLevels.auto ? 1.5 : NEED_RATES.hunger));
@@ -261,7 +261,7 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+8); state.happy=clamp(state.happy+2); state.energy=clamp(state.energy-3); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+6); state.happy=clamp(state.happy+1); state.energy=clamp(state.energy-4); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
       if (state.energy<30) return toast('Котик устал, пусть отдохнёт');
       if (state.happy>=95) return toast('Котик уже наигрался и очень доволен ♡');
@@ -275,11 +275,11 @@
       state.clean=clamp(state.clean+20); state.happy=clamp(state.happy+2); state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-2); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
       if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
-      state.energy=clamp(state.energy+22); state.hunger=clamp(state.hunger-4); img='sleep'; msg='Сладких снов… zZ';
+      state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-5); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
       if (state.energy < 6) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-6); state.hunger=clamp(state.hunger-2);
+      state.energy=clamp(state.energy-7); state.hunger=clamp(state.hunger-3);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
@@ -327,7 +327,7 @@
   function shop() {
     const itemCard = it => {
       const lv = state.itemLevels[it.id] || 0;
-      const cost = Math.floor(it.price * Math.pow(2.15, lv));
+      const cost = Math.floor(it.price * Math.pow(2.3, lv));
       const mark = it.emoji;
       return '<article class="upgrade-card">' +
         '<div class="upgrade-card-top"><span class="upgrade-mark">' + mark + '</span><span class="upgrade-level">УР. ' + lv + '</span></div>' +
@@ -335,8 +335,8 @@
         '<div class="upgrade-bonus"><span>+' + it.income + ' 🪙/сек</span><span>+' + it.click + ' за клик</span></div>' +
         '<button class="upgrade-buy" data-upgrade="' + it.id + '"' + (state.coins < cost ? ' disabled' : '') + '>✨ Улучшить · ' + cost.toLocaleString('ru-RU') + ' 🪙</button></article>';
     };
-    const incomeCost = Math.floor(100 * Math.pow(2.35, state.incomeLevel));
-    const clickCost = Math.floor(75 * Math.pow(2.25, state.clickLevel));
+    const incomeCost = Math.floor(100 * Math.pow(2.5, state.incomeLevel));
+    const clickCost = Math.floor(75 * Math.pow(2.4, state.clickLevel));
     let html = '<h3>🛠️ Мастерская улучшений ✨</h3>' +
       '<p class="modal-sub">Прокачивай предметы по уровням. Стоимость каждого следующего уровня растёт, а уже купленные бонусы остаются навсегда — даже после перерождения.</p>' +
       '<div class="upgrade-wallet"><span>👛 ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
@@ -372,12 +372,16 @@
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
   function room() {
-    let html = '<h3>🏡 Комната Пончика</h3><p class="modal-sub">Твоя прокачка и все приобретённые предметы.</p><div class="room-upgrade-list">';
-    items.forEach((it, index) => {
-      const lv = state.itemLevels[it.id] || 0;
-      html += '<div class="room-upgrade-row"><span class="upgrade-mark">' + String(index + 1).padStart(2, '0') + '</span><span class="room-upgrade-name"><b>' + it.name + '</b><small>+' + it.income + ' 🪙/сек · +' + it.click + ' за клик за уровень</small></span><strong>УР. ' + lv + '</strong></div>';
+    const ownedCount=items.filter(it=>(state.itemLevels[it.id]||0)>0).length;
+    let html='<h3>🎀 Коллекция котика</h3><p class="modal-sub">Все найденные и улучшенные вещи. Собрано '+ownedCount+' из '+items.length+' предметов.</p>'+
+      '<div class="upgrade-wallet"><span>📦 ПРЕДМЕТОВ В КОЛЛЕКЦИИ</span><b>'+ownedCount+' / '+items.length+'</b></div>'+
+      '<div class="upgrade-section-title"><span>01</span><div><b>🧸 Игрушки и уют</b><small>Предметы для повседневной жизни</small></div></div><div class="upgrade-grid">';
+    items.forEach((it,index)=>{
+      const lv=state.itemLevels[it.id]||0, owned=lv>0;
+      html+='<article class="upgrade-card collection-card '+(owned?'is-owned':'is-locked')+'"><div class="upgrade-card-top"><span class="upgrade-mark">'+it.emoji+'</span><span class="upgrade-level">'+(owned?'УР. '+lv:'ЕЩЁ НЕТ')+'</span></div><b class="upgrade-name">'+it.name+'</b><small class="upgrade-desc">'+(owned?'Уже есть у твоего котика ♡':'Пока не найдено — загляни в улучшения')+'</small><div class="upgrade-bonus"><span>+'+it.income+' 🪙/сек</span><span>+'+it.click+' за клик</span></div></article>';
+      if(index===7) html+='</div><div class="upgrade-section-title"><span>02</span><div><b>🎀 Аксессуары</b><small>Маленькие радости для котика</small></div></div><div class="upgrade-grid">';
     });
-    html += '</div><div class="profile-stat"><span>Навык дохода</span><b>Уровень ' + state.incomeLevel + '</b></div><div class="profile-stat"><span>Сила клика</span><b>Уровень ' + state.clickLevel + '</b></div><div class="profile-stat"><span>Перерождения</span><b>' + state.rebirths + '</b></div>';
+    html+='</div><div class="upgrade-section-title"><span>03</span><div><b>⚡ Твои навыки</b><small>Постоянный прогресс</small></div></div><div class="skill-upgrade-grid"><article class="skill-upgrade"><span class="skill-mark">💰</span><b>Автодоход</b><small>Уровень '+state.incomeLevel+'</small></article><article class="skill-upgrade"><span class="skill-mark">👆</span><b>Сила клика</b><small>Уровень '+state.clickLevel+'</small></article><article class="skill-upgrade"><span class="skill-mark">✨</span><b>Перерождения</b><small>'+state.rebirths+'</small></article></div>';
     openModal(html);
   }
   function bedShop() {
