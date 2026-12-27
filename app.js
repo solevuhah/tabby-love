@@ -48,7 +48,7 @@ function render(){
 }
 function scheduleSave(){
  if(!ready)return;dirty=true;$('saveStatus').textContent='☁️ Сохраняем…';
- clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,1800);
+ if(!saveTimer)saveTimer=setTimeout(flushSave,8000);
 }
 async function flushSave(){
  if(!ready||saving||!dirty)return;
