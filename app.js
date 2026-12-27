@@ -127,7 +127,7 @@
   }
   function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
-  const NEED_RATES = { hunger: 2.4, happy: 1.4, energy: 1.1, clean: 1.8 }; // points per minute
+  const NEED_RATES = { hunger: 2.4, happy: 1.4, energy: 1.8, clean: 1.8 }; // points per minute
   function decayNeeds(elapsedMs) {
     const minutes = Math.max(0, elapsedMs) / 60000;
     state.hunger = clamp(state.hunger - minutes * (state.itemLevels.auto ? 1.5 : NEED_RATES.hunger));
@@ -208,25 +208,25 @@
     document.body.dataset.action='1'; let msg='', img='normal';
     if (a==='feed') {
       if (state.hunger>94) return toast('Котик уже совсем сытый ♡');
-      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); state.energy=clamp(state.energy-1); img='lick'; msg='Ням-ням! Спасибо!';
+      state.hunger=clamp(state.hunger+38); state.happy=clamp(state.happy+4); state.energy=clamp(state.energy-3); img='lick'; msg='Ням-ням! Спасибо!';
     } else if (a==='play') {
-      if (state.energy<18) return toast('Котик устал, пусть отдохнёт');
+      if (state.energy<30) return toast('Котик устал, пусть отдохнёт');
       if (state.happy>=95) return toast('Котик уже наигрался и очень доволен ♡');
-      state.energy=clamp(state.energy-18); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-2); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
+      state.energy=clamp(state.energy-32); state.happy=clamp(state.happy+14); state.hunger=clamp(state.hunger-8); state.clean=clamp(state.clean-2); gainXP(12); img='play'; msg='Ура! Ещё поиграем?';
     } else if (a==='pet') {
-      if (state.energy < 1) return toast('Котик слишком устал, дай ему отдохнуть');
+      if (state.energy < 5) return toast('Котик слишком устал, дай ему отдохнуть');
       if (state.happy>=98) return toast('Котик уже получил достаточно ласки ♡');
-      state.happy=clamp(state.happy+9); state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
+      state.happy=clamp(state.happy+9); state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-2); gainXP(3); img='love'; msg='Мррр… так приятно ♡';
     } else if (a==='wash') {
       if (state.clean>97) return toast('Котик уже чистенький ♡');
-      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1); img='surprise'; msg='Теперь я чистенький!';
+      state.clean=clamp(state.clean+48); state.happy=clamp(state.happy+3); state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-2); img='surprise'; msg='Теперь я чистенький!';
     } else if (a==='sleep') {
       if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
-      state.energy=clamp(state.energy+38); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
+      state.energy=clamp(state.energy+45); state.hunger=clamp(state.hunger-8); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
-      if (state.energy < 2) return toast('Котик устал! Сначала помоги ему отдохнуть');
+      if (state.energy < 6) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-1); state.hunger=clamp(state.hunger-1);
+      state.energy=clamp(state.energy-6); state.hunger=clamp(state.hunger-2);
       gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
