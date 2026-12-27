@@ -557,7 +557,7 @@
     const now = Date.now();
     const elapsed = Math.max(0, now - state.needsAt);
     state.needsAt = now;
-    decayNeeds(elapsed);
+    decayNeeds(elapsed, document.visibilityState === 'hidden');
     save(); render();
   },1000);
   document.addEventListener('visibilitychange',()=>{
