@@ -193,3 +193,64 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .room-upgrade-name small{font-size:9px;color:#bcaab8;margin-top:3px}
 .room-upgrade-row>strong{font-size:10px;color:#f0a4c5;white-space:nowrap}
 @media(max-width:350px){.upgrade-grid,.skill-upgrade-grid{grid-template-columns:1fr}.upgrade-desc{min-height:0}.upgrade-name{min-height:0}}
+
+
+/* Tabby Love — soft visual refresh */
+:root{--pink-glow:#f08ab833;--line:#493247}
+body{background:radial-gradient(ellipse at 50% -12%,#2b1b2b 0%,#100d13 54%) fixed}
+.app-shell{animation:appEnter .55s cubic-bezier(.2,.75,.25,1) both}
+.topbar h1 b{display:inline-block;animation:heartBeat 2.2s ease-in-out infinite}
+.wallet,.streak-pill{box-shadow:0 5px 18px #0003;transition:transform .2s,border-color .2s}
+.wallet:active,.streak-pill:active{transform:scale(.96)}
+.room-card{position:relative;overflow:hidden;border-color:#493247;box-shadow:0 14px 38px #0004,0 0 24px #e88db80a}
+.room-card:before{content:"✦";position:absolute;right:15px;top:10px;color:#f5b6d0;opacity:.35;font-size:13px;animation:twinkle 3s ease-in-out infinite}
+.economy-strip>div{transition:transform .2s,border-color .2s,background .2s}
+.economy-strip>div:active{transform:translateY(-2px);border-color:#98607d}
+.scene{isolation:isolate;background:linear-gradient(160deg,#34263a 0%,#392332 68%,#4b2c3e 100%);box-shadow:inset 0 0 35px #170e1c66}
+.scene:before,.scene:after{position:absolute;z-index:1;pointer-events:none;color:#ffd2e5;opacity:.55}
+.scene:before{content:"✧";left:13%;top:22%;font-size:19px;animation:floatSpark 4s ease-in-out infinite}
+.scene:after{content:"·  ✦";right:17%;top:48%;font-size:16px;letter-spacing:10px;animation:floatSpark 5s ease-in-out infinite reverse}
+.sun-glow{animation:glowBreathe 5s ease-in-out infinite}
+.window{box-shadow:0 0 20px #e6a9ca13;transition:filter .4s}
+.pet-wrap img{transform-origin:50% 90%}
+.pet-wrap:not(.bounce) img{animation:petIdle 4.5s ease-in-out infinite}
+.pet-wrap.bounce img{animation:bounce .5s ease!important}
+.speech{box-shadow:0 5px 18px #160c1844}
+.scene-tag{backdrop-filter:blur(8px)}
+.tap-hint{letter-spacing:.1px}
+.status{padding:2px 1px}
+.status-top span{color:#f1dce8}
+.bar{box-shadow:inset 0 1px 2px #0005}
+.bar i{box-shadow:0 0 8px currentColor;transition:width .65s cubic-bezier(.2,.8,.2,1)}
+.actions button{position:relative;overflow:hidden;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.actions button:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fff1,transparent 60%);opacity:0;transition:opacity .2s}
+.actions button:active{transform:translateY(1px) scale(.95);border-color:#c7799f;background:#3a2638;box-shadow:0 0 0 3px #f08ab81c}
+.actions button:active:before{opacity:1}
+.care-emoji{display:inline-block;filter:drop-shadow(0 2px 4px #f08ab822);transition:transform .2s}
+.actions button:active .care-emoji{transform:scale(1.2) rotate(-8deg)}
+.bottom-nav{background:#17121beF;border-top-color:#493247;box-shadow:0 -8px 30px #0003}
+.nav-item{transition:color .2s,transform .2s}
+.nav-item.active{filter:drop-shadow(0 0 8px #f08ab844)}
+.nav-item.active .nav-icon{animation:navPop .28s ease-out}
+.nav-item:active{transform:scale(.94)}
+.modal-backdrop.open{animation:backdropFade .2s ease both}
+.modal{background:radial-gradient(ellipse at 50% 0%,#302031 0%,#1a151e 43%,#100d13 100%)!important}
+.modal h3{color:#ffc2dc!important;text-shadow:0 2px 18px #f08ab822}
+.modal-close{transition:transform .2s,background .2s}
+.modal-close:active{transform:rotate(90deg) scale(.92)}
+.upgrade-card,.skill-upgrade,.shop-item,.room-upgrade-row,.bed-card,.upgrade-special{transition:transform .2s,border-color .2s,box-shadow .2s}
+.upgrade-card:active,.skill-upgrade:active,.shop-item:active{transform:translateY(-2px);border-color:#a76687!important;box-shadow:0 9px 24px #0004,0 0 16px #f08ab814}
+.upgrade-buy,.shop-item button,.primary-btn{position:relative;overflow:hidden;transition:transform .16s,filter .2s,box-shadow .2s}
+.upgrade-buy:not(:disabled):active,.shop-item button:not(:disabled):active,.primary-btn:not(:disabled):active{transform:scale(.975);filter:brightness(1.08);box-shadow:0 0 0 3px #f08ab822}
+.upgrade-buy:not(:disabled),.primary-btn{box-shadow:0 4px 14px #e77da522}
+.upgrade-mark,.skill-mark{box-shadow:0 4px 13px #0003,0 0 15px #f08ab811}
+.toast{box-shadow:0 8px 30px #0005;backdrop-filter:blur(12px)}
+@keyframes appEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}8%{transform:scale(1.16)}16%{transform:scale(1)}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.8) rotate(0)}50%{opacity:.7;transform:scale(1.2) rotate(20deg)}}
+@keyframes floatSpark{0%,100%{transform:translateY(0) rotate(0);opacity:.25}50%{transform:translateY(-8px) rotate(12deg);opacity:.7}}
+@keyframes glowBreathe{0%,100%{opacity:.1;transform:scale(.94)}50%{opacity:.2;transform:scale(1.08)}}
+@keyframes petIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes navPop{0%{transform:scale(.8)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes backdropFade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
