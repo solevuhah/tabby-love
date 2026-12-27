@@ -110,13 +110,14 @@ async function handleApi(request, env) {
   if (!userId) return response({ ok: false, error: "AUTH_FAILED" }, 401);
 
   if (body.action === "load") {
-    const row = await env.DB.prepare("SELECT save_json FROM players WHERE telegram_id = ?").bind(userId).first();
+    const row = await env.DB.prepare("SELECT save_json, updated_at FROM players WHERE telegram_id = ?").bind(userId).first();
     const meta = await env.DB.prepare("SELECT value FROM settings WHERE key = 'GLOBAL_RESET_AT'").first();
+    const resetAt = Number(meta?.value || 0);
     let saved = null;
-    if (row?.save_json) {
+    if (row?.save_json && Number(row.updated_at || 0) > resetAt) {
       try { saved = JSON.parse(row.save_json); } catch {}
     }
-    return response({ ok: true, save: saved, resetAt: Number(meta?.value || 0) });
+    return response({ ok: true, save: saved, resetAt });
   }
 
   if (body.action === "save") {
@@ -125,6 +126,13 @@ async function handleApi(request, env) {
         !Number.isFinite(Number(gameSave.level)) || Number(gameSave.level) < 1 ||
         !Number.isFinite(Number(gameSave.coins)) || Number(gameSave.coins) < 0) {
       return response({ ok: false, error: "INVALID_SAVE" }, 400);
+    }
+
+    const resetMeta = await env.DB.prepare("SELECT value FROM settings WHERE key = 'GLOBAL_RESET_AT'").first();
+    const resetAt = Number(resetMeta?.value || 0);
+    const previous = await env.DB.prepare("SELECT updated_at FROM players WHERE telegram_id = ?").bind(userId).first();
+    if (previous && Number(previous.updated_at || 0) <= resetAt) {
+      return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
     }
 
     const encoded = JSON.stringify(gameSave);
