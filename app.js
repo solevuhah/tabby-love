@@ -56,11 +56,12 @@ async function flushSave(){
  try{
   await request('save',snapshot);
   $('saveStatus').textContent='☁️ Сохранено в облаке';
- }catch(error){
-  dirty=true;$('saveStatus').textContent='⚠️ Нет связи с облаком — прогресс не подтверждён';
-  gate('Связь с облаком прервалась. Прогресс не сбрасываем. Проверь соединение и нажми «Повторить».');
   $('retryButton')?.remove();
-  const button=document.createElement('button');button.id='retryButton';button.textContent='Повторить';button.className='retry';button.onclick=()=>{button.remove();flushSave();};$('loading').querySelector('.gate-card').append(button);
+ }catch(error){
+  dirty=true;$('saveStatus').textContent='⚠️ Нет связи с облаком — прогресс не подтверждён. Данные пока остаются в памяти.';
+  if(!$('retryButton')){
+   const button=document.createElement('button');button.id='retryButton';button.textContent='Повторить сохранение';button.className='retry';button.onclick=()=>{button.remove();flushSave();};$('saveStatus').append(' ',button);
+  }
  }finally{
   saving=false;if(dirty&&ready){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,4000);}
  }
