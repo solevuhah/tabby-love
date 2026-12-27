@@ -190,7 +190,8 @@
     const now = Date.now();
     const elapsed = Math.max(0, Math.min(720 * 60000, now - (state.last || now)));
     if (elapsed > 1000) {
-      const earned = round(incomePerSecond() * elapsed / 1000);
+      const offlineCap = 1000 * ((state.rebirths || 0) + 1);
+      const earned = Math.min(offlineCap, round(incomePerSecond() * elapsed / 1000));
       state.coins += earned; state.totalEarned += earned;
       decayNeeds(elapsed, true);
       state.offlineEarned = earned;
