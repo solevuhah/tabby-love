@@ -1,0 +1,33 @@
+name: Reset all Tabby Love player progress
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "worker/reset-all-players.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tabby-love-global-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Apply global reset to production D1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Execute production reset SQL
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "c0dd45a6932232d11a98e2f5891b16b8"
+          workingDirectory: worker
+          wranglerVersion: "4"
+          command: d1 execute tabby-love-db --remote --file=reset-all-players.sql --yes
