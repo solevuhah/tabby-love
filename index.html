@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#000000"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика">
-  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=room-buttons-fix-v7-20261227">
+  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=room-editor-top-controls-tree-fix-v4-20261227">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -21,7 +21,7 @@
       </div>
       <p class="tap-hint">Нажимай на котика, чтобы получать монетки и опыт ♡</p>
       <div class="scene" id="scene"><div class="window" aria-hidden="true"></div><div class="decor-tv-table" hidden aria-hidden="true"></div><div class="decor-tv" hidden aria-hidden="true"></div><div class="decor-rug" hidden aria-hidden="true"></div><div class="decor-painting" hidden aria-hidden="true"></div><div class="decor-litter" hidden aria-hidden="true"></div><div class="decor-plant" hidden aria-hidden="true"></div><div class="decor-shelf" hidden aria-hidden="true"></div><div class="room-sofa" hidden aria-hidden="true"><span class="sofa-back"></span><span class="sofa-seat"></span><span class="sofa-arm sofa-arm-left"></span><span class="sofa-arm sofa-arm-right"></span><span class="sofa-leg sofa-leg-left"></span><span class="sofa-leg sofa-leg-right"></span></div><div class="pet-wrap" id="petWrap"><div class="speech" id="speech">Мррр… ♡</div><img id="petImage" src="assets/cats/tabby_gray_cat_nyasticks/png/file_160931037.png" alt="Серый полосатый котик" draggable="false"></div><div class="scene-tag" id="moodTag">довольный котик ♡</div></div>
-          <div class="room-editor" id="roomEditor" hidden><div class="editor-top"><b>✥ Редактирование</b><span id="editorSelected">Нажми на предмет</span><button type="button" id="finishRoomEdit">Готово ✓</button></div><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label><button type="button" id="roomStock" class="room-stock-btn">↩ Сток — вернуть исходный вид</button></div>
+          <div class="room-editor" id="roomEditor" hidden><div class="editor-top"><b>✥ Редактирование</b><div class="editor-actions"><button type="button" id="roomStock" class="room-stock-btn">↺ Сброс</button><button type="button" id="finishRoomEdit">Готово ✓</button></div></div><span class="editor-selected-label" id="editorSelected">Нажми на предмет</span><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label></div>
        <div class="actions"><button data-action="feed"><span class="care-emoji">🍗</span>Покормить</button><button data-action="play"><span class="care-emoji">🧸</span>Играть</button><button data-action="pet"><span class="care-emoji">💗</span>Погладить</button><button data-action="wash"><span class="care-emoji">🫧</span>Помыть</button><button data-action="sleep"><span class="care-emoji">🌙</span>Сон</button></div>
     </section>
     
@@ -51,5 +51,5 @@
 <div class="streak-overlay" id="streakOverlay"><div class="streak-pop"><div class="streak-flame">🔥</div><div class="streak-title">Серия входов!</div><div class="streak-number"><b id="streakPopupValue">1</b> <span>день</span></div><p>Ты снова заглянул(а) к своему котику ♡</p><button id="streakPopupClose" class="primary-btn">Продолжить</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
-<script src="app.js?v=room-buttons-fix-v7-20261227"></script>
+<script src="app.js?v=room-editor-top-controls-tree-fix-v4-20261227"></script>
 </body></html>
