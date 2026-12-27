@@ -122,13 +122,76 @@ function randomToken(bytes = 18) {
 }
 
 function safeDisplayName(value) {
-  return String(value || "Игрок").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 32) || "Игрок";
+  return String(value || "Игрок").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 32) || "Игрок";
 }
 
 function validCoopSave(value) {
   return value && typeof value === "object" &&
     Number.isFinite(Number(value.level)) && Number(value.level) >= 1 &&
     Number.isFinite(Number(value.coins)) && Number(value.coins) >= 0;
+}
+
+
+function mergeCoopSaves(current, base, incoming) {
+  const merged = JSON.parse(JSON.stringify(current || {}));
+  const before = base && typeof base === "object" ? base : {};
+  const next = incoming && typeof incoming === "object" ? incoming : {};
+
+  const addNumber = (key, minimum = 0) => {
+    const delta = Number(next[key] || 0) - Number(before[key] || 0);
+    if (delta) merged[key] = Math.max(minimum, Number(merged[key] || 0) + delta);
+  };
+  ["coins", "xp", "totalEarned", "totalClicks", "visits", "incomeLevel", "clickLevel"].forEach(key => addNumber(key));
+  ["hunger", "happy", "energy", "clean"].forEach(key => {
+    const delta = Number(next[key] ?? before[key] ?? 0) - Number(before[key] || 0);
+    if (delta) merged[key] = Math.max(0, Math.min(100, Number(merged[key] || 0) + delta));
+  });
+  ["level", "rebirths", "bedTier"].forEach(key => {
+    if (next[key] !== undefined) merged[key] = Math.max(Number(merged[key] || 0), Number(next[key] || 0));
+  });
+
+  const mergeNumericMap = key => {
+    const currentMap = merged[key] && typeof merged[key] === "object" ? merged[key] : {};
+    const beforeMap = before[key] && typeof before[key] === "object" ? before[key] : {};
+    const nextMap = next[key] && typeof next[key] === "object" ? next[key] : {};
+    const result = { ...currentMap };
+    const keys = new Set([...Object.keys(beforeMap), ...Object.keys(nextMap)]);
+    keys.forEach(item => {
+      const delta = Number(nextMap[item] || 0) - Number(beforeMap[item] || 0);
+      if (delta) result[item] = Math.max(0, Number(currentMap[item] || 0) + delta);
+    });
+    merged[key] = result;
+  };
+  mergeNumericMap("itemLevels");
+
+  ["owned", "decorOwned", "inventory"].forEach(key => {
+    if (!Array.isArray(next[key])) return;
+    const existing = Array.isArray(merged[key]) ? merged[key] : [];
+    const combined = new Map();
+    [...existing, ...next[key]].forEach(item => combined.set(JSON.stringify(item), item));
+    merged[key] = [...combined.values()];
+  });
+
+  ["name", "catGender", "catSkin", "careDay", "careDone", "petScale"].forEach(key => {
+    if (next[key] !== undefined && JSON.stringify(next[key]) !== JSON.stringify(before[key])) merged[key] = next[key];
+  });
+  ["decorEquipped", "decorLayout"].forEach(key => {
+    const currentMap = merged[key] && typeof merged[key] === "object" ? merged[key] : {};
+    const beforeMap = before[key] && typeof before[key] === "object" ? before[key] : {};
+    const nextMap = next[key] && typeof next[key] === "object" ? next[key] : {};
+    const result = { ...currentMap };
+    new Set([...Object.keys(beforeMap), ...Object.keys(nextMap)]).forEach(item => {
+      if (JSON.stringify(nextMap[item]) !== JSON.stringify(beforeMap[item])) {
+        if (nextMap[item] === undefined) delete result[item];
+        else result[item] = nextMap[item];
+      }
+    });
+    merged[key] = result;
+  });
+  ["last", "needsAt"].forEach(key => {
+    if (next[key] !== undefined) merged[key] = Math.max(Number(merged[key] || 0), Number(next[key] || 0));
+  });
+  return merged;
 }
 
 async function getCoopSession(env, userId, now, touch = true) {
@@ -331,13 +394,21 @@ async function handleApi(request, env) {
     }
     const gameSave = body.data;
     if (!validCoopSave(gameSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
-    const encoded = JSON.stringify(gameSave);
+    const row = await env.DB.prepare(
+      "SELECT save_json FROM coop_sessions WHERE id = ?"
+    ).bind(sessionId).first();
+    if (!row) return response({ ok: false, error: "COOP_SESSION_ENDED" }, 410);
+    let currentSave = {};
+    try { currentSave = JSON.parse(row.save_json); } catch {}
+    const mergedSave = mergeCoopSaves(currentSave, body.baseData, gameSave);
+    if (!validCoopSave(mergedSave)) return response({ ok: false, error: "INVALID_SAVE" }, 400);
+    const encoded = JSON.stringify(mergedSave);
     if (encoded.length > 8000) return response({ ok: false, error: "SAVE_TOO_LARGE" }, 413);
     const now = Date.now();
     await env.DB.prepare(
       "UPDATE coop_sessions SET save_json = ?, updated_at = ? WHERE id = ?"
     ).bind(encoded, now, sessionId).run();
-    return response({ ok: true, updatedAt: now });
+    return response({ ok: true, updatedAt: now, save: mergedSave });
   }
 
   if (body.action === "coop_leave") {
