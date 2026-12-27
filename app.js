@@ -48,7 +48,7 @@
     } catch (e) { return fresh(); }
   }
   let state = load();
-  // Единственное облачное хранилище — прежний Google Apps Script backend.
+  // Единственное облачное хранилище — Cloudflare Worker + D1.
   const SERVER_URL = 'https://tabby-love.sonlebedevv2.workers.dev/api';
   let serverTimer = null, gameReady = false, serverReady = false;
   let serverSequence = 0, serverSaveInFlight = false, serverSavePending = false;
@@ -445,13 +445,19 @@
     if (hasInitData) {
       try {
         const result = await serverRequest('load');
-        if (result.save && validSave(result.save)) {
+        const resetAt = Number(result.resetAt || 0);
+        const localSaveIsBeforeReset = Number(localState.last || 0) <= resetAt;
+        if (localSaveIsBeforeReset) {
+          // После общего сброса не восстанавливаем старые локальные копии.
+          state = fresh();
+        } else if (result.save && validSave(result.save)) {
           state = normalizeState(result.save);
         } else {
-          // Если облако пустое, переносим локальный прогресс в Google Apps Script.
+          // Если облако пустое, переносим локальный прогресс в Cloudflare D1.
           state = localState;
-          await serverRequest('save', state);
         }
+        // Подтверждаем актуальное состояние в облаке (в том числе новый старт после сброса).
+        await serverRequest('save', state);
         serverReady = true;
       } catch (e) {
         console.warn('Tabby Love save server unavailable:', e);
