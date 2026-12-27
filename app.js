@@ -47,13 +47,16 @@
   // Все облачные сохранения игры обслуживает Cloudflare Worker + D1.
   const CLOUDFLARE_API_URL = 'https://tabby-love.sonlebedevv2.workers.dev';
   let serverTimer = null, gameReady = false, serverReady = false, cloudUnavailable = false;
-  function serverRequest(action, data) {
+  let serverSaveInFlight = false, serverSavePending = false, serverSaveKeepalive = false;
+  let lastCloudSaveWarning = 0;
+  function serverRequest(action, data, options = {}) {
     const initData = tg && tg.initData;
     if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
     return fetch(CLOUDFLARE_API_URL + '/api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, initData, data: data || null })
+      body: JSON.stringify({ action, initData, data: data || null }),
+      keepalive: !!options.keepalive
     }).then(async response => {
       let result;
       try { result = await response.json(); }
@@ -64,15 +67,37 @@
       return result;
     });
   }
-  function queueServerSave() {
-    if (!serverReady || serverTimer) return;
-    serverTimer = setTimeout(async () => {
-      serverTimer = null;
-      const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
-      try {
-        await serverRequest('save', snapshot);
-      } catch (e) { console.warn('Server save failed', e); }
-    }, 1800);
+  function queueServerSave(options = {}) {
+    if (!serverReady) return;
+    serverSavePending = true;
+    if (options.keepalive) serverSaveKeepalive = true;
+    if (serverTimer) clearTimeout(serverTimer);
+    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1800);
+  }
+  async function flushServerSave() {
+    serverTimer = null;
+    if (!serverReady || serverSaveInFlight || !serverSavePending) return;
+    serverSaveInFlight = true;
+    const useKeepalive = serverSaveKeepalive;
+    serverSaveKeepalive = false;
+    serverSavePending = false;
+    const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
+    try {
+      await serverRequest('save', snapshot, { keepalive: useKeepalive });
+    } catch (e) {
+      console.warn('Server save failed:', e);
+      serverSavePending = true;
+      const now = Date.now();
+      if (now - lastCloudSaveWarning > 30000) {
+        lastCloudSaveWarning = now;
+        toast('Не удалось отправить сохранение в облако. Повторим попытку позже.');
+      }
+    } finally {
+      serverSaveInFlight = false;
+      if (serverSavePending && !serverTimer) {
+        serverTimer = setTimeout(flushServerSave, 5000);
+      }
+    }
   }
   function save() {
     state.last = Date.now();
@@ -441,10 +466,15 @@
     decayNeeds(elapsed);
     save(); render();
   },1000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
+  document.addEventListener('visibilitychange',()=>{
+    if (document.visibilityState === 'hidden') {
+      save();
+      queueServerSave({ immediate: true, keepalive: true });
+    }
+  });
   window.addEventListener('pagehide',()=>{
     save();
-    // Сохранение отправляется на подключённый облачный API.
+    queueServerSave({ immediate: true, keepalive: true });
   });
   render();
   startCloudSync();
