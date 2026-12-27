@@ -835,14 +835,17 @@
     if (Number(state.introVersion || 0) >= 1) return;
     const layer = $('intro');
     if (!layer) return;
+    const joiningCoop = !!coopLaunchToken();
     layer.classList.add('open');
     const box = $('introBox'), next = $('introNext'), form = $('introNameForm');
     const steps = Array.from(form.querySelectorAll('[data-intro-step]'));
     const stepNext = $('introStepNext');
     let currentStep = 0;
     // Re-show the introduction once after this update, while keeping old names as defaults.
-    $('introName').value = state.name && state.name !== 'Пончик' ? state.name : '';
+    $('introName').value = joiningCoop ? '' : (state.name && state.name !== 'Пончик' ? state.name : '');
     $('ownerNameInput').value = state.ownerName && state.ownerName !== 'Хозяин' ? state.ownerName : '';
+    // An invited newcomer is joining the inviter's existing pet, so only ask for
+    // their own profile details; do not make them create/rename a second cat.
     form.querySelectorAll('input[name="introCatGender"]').forEach(input => {
       input.checked = input.value === state.catGender;
     });
@@ -852,7 +855,9 @@
     const showStep = index => {
       currentStep = index;
       steps.forEach((step, i) => step.hidden = i !== index);
-      const titles = ['Сначала познакомимся с котиком!','Как назовём нового друга?','А как зовут его человека?','Как к тебе обращаться?'];
+      const titles = joiningCoop
+        ? ['Сначала познакомимся с котиком!','', 'Как зовут тебя?','Как к тебе обращаться?']
+        : ['Сначала познакомимся с котиком!','Как назовём нового друга?','А как зовут его человека?','Как к тебе обращаться?'];
       $('introLead').textContent = titles[index];
       stepNext.textContent = index === steps.length - 1 ? 'Завершить знакомство ♡' : 'Далее →';
       if (index === 1) $('introName').focus();
@@ -867,15 +872,30 @@
     next.onclick = () => {
       if (box.classList.contains('opening')) return;
       box.classList.add('opening'); box.parentElement.classList.add('revealing'); next.disabled = true;
-      setTimeout(() => { form.classList.add('visible'); next.hidden = true; showStep(0); }, 1350);
+      setTimeout(() => {
+        form.classList.add('visible');
+        next.hidden = true;
+        showStep(joiningCoop ? 2 : 0);
+      }, 1350);
     };
     stepNext.onclick = () => {
-      if (currentStep === 1 && !$('introName').value.trim()) { $('introName').focus(); return; }
+      if (!joiningCoop && currentStep === 1 && !$('introName').value.trim()) { $('introName').focus(); return; }
       if (currentStep === 2 && !$('ownerNameInput').value.trim()) { $('ownerNameInput').focus(); return; }
       if (currentStep < steps.length - 1) { showStep(currentStep + 1); return; }
-      const catName = $('introName').value.trim().slice(0,18);
       const ownerName = $('ownerNameInput').value.trim().slice(0,18);
-      if (!catName || !ownerName) return;
+      if (!ownerName) return;
+      if (joiningCoop) {
+        // Keep the inviter's pet name, gender and progress untouched.
+        state.ownerName = ownerName;
+        state.ownerGender = document.querySelector('input[name="ownerGender"]:checked')?.value || 'female';
+        state.onboardingDone = true;
+        state.introVersion = 1;
+        save(); render(); layer.classList.remove('open');
+        toast('Отлично! Сейчас познакомимся с общим котиком 🐾');
+        return;
+      }
+      const catName = $('introName').value.trim().slice(0,18);
+      if (!catName) { $('introName').focus(); return; }
       state.name = catName; state.ownerName = ownerName;
       state.catGender = document.querySelector('input[name="introCatGender"]:checked')?.value || 'male';
       state.ownerGender = document.querySelector('input[name="ownerGender"]:checked')?.value || 'female';
