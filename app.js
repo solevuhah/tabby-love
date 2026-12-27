@@ -79,6 +79,7 @@
     });
   }
   function queueCloudSave() {
+    return; // Сохранение ведётся только через Google Apps Script.
     const cloud = tg && tg.CloudStorage;
     if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
     const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
@@ -460,24 +461,20 @@
         if (result.save && validSave(result.save)) {
           state = normalizeState(result.save);
         } else {
-          const cloudState = await readTelegramCloud();
-          if (cloudState) state = cloudState;
-          // На пустом сервере переносим сначала существующий CloudStorage,
-          // а если его нет — локальный сейв этого браузера.
+          // После глобального сброса не восстанавливаем старые локальные/облачные данные.
+          state = result.resetAt ? fresh() : localState;
           await serverRequest('save', state);
         }
         serverReady = true;
       } catch (e) {
         console.warn('Tabby Love server sync unavailable:', e);
-        const cloudState = await readTelegramCloud();
-        if (cloudState) state = cloudState;
+        // При недоступности сервера используем локальную копию, не CloudStorage.
       }
     } else {
       console.warn('Telegram initData is unavailable; cross-device sync cannot authenticate.');
-      const cloudState = await readTelegramCloud();
-      if (cloudState) state = cloudState;
+      // Без Telegram initData сервер не может безопасно связать сохранение с аккаунтом.
     }
-    cloudReady = !!(tg && tg.CloudStorage && typeof tg.CloudStorage.setItem === 'function');
+    cloudReady = false;
     finishGame();
     save();
   } setInterval(()=>{
@@ -498,8 +495,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
   window.addEventListener('pagehide',()=>{
     save();
-    const cloud = tg && tg.CloudStorage;
-    if (cloud && cloud.setItem && cloudReady) cloud.setItem(KEY, JSON.stringify(state), () => {});
+    // Google Apps Script — единственное облачное хранилище.
   });
   render();
   startCloudSync();
