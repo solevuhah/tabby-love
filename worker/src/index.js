@@ -130,6 +130,10 @@ async function handleApi(request, env) {
 
     const resetMeta = await env.DB.prepare("SELECT value FROM settings WHERE key = 'GLOBAL_RESET_AT'").first();
     const resetAt = Number(resetMeta?.value || 0);
+    // Reject saves created before a global reset, even if an old client is still open.
+    if (Number(gameSave.last || 0) <= resetAt) {
+      return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
+    }
     const previous = await env.DB.prepare("SELECT updated_at FROM players WHERE telegram_id = ?").bind(userId).first();
     if (previous && Number(previous.updated_at || 0) <= resetAt) {
       return response({ ok: false, error: "GLOBAL_RESET_REQUIRED" }, 409);
