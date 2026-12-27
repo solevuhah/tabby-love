@@ -286,3 +286,50 @@ body[data-theme="amoled"] .window{background:#080808;border-color:#282828}
 body[data-theme="amoled"] .modal-backdrop{background:#000!important}
 body[data-theme="amoled"] .modal{background:#050505!important}
 body[data-theme="amoled"] .bottom-nav{background:#000!important;border-color:#222!important}
+
+/* Global, consistent themes across every screen */
+body[data-theme="pink"]{--bg:#100d13;--panel:#211923;--panel2:#2b202d;--line:#69445b;--ink:#fff0f6;--muted:#c4aaba;--pink:#f08ab8;--pink2:#d86b9d;color-scheme:dark;background:radial-gradient(ellipse at 50% -10%,#42283d,#100d13 65%) fixed}
+body[data-theme="pink"] .app-shell,body[data-theme="pink"] .room-card,body[data-theme="pink"] .modal,body[data-theme="pink"] .bottom-nav{color:var(--ink)}
+body[data-theme="outline"],body[data-theme="amoled"]{background:#000!important;color:#fff!important}
+body[data-theme="outline"] *,body[data-theme="amoled"] *{--ink:#fff;--muted:#c9c9c9}
+body[data-theme="outline"] .app-shell,body[data-theme="outline"] .room-card,body[data-theme="outline"] .economy-strip>div,body[data-theme="outline"] .status,body[data-theme="outline"] .actions button,body[data-theme="outline"] .modal,body[data-theme="outline"] .shop-item,body[data-theme="outline"] .upgrade-card,body[data-theme="outline"] .skill-upgrade,body[data-theme="outline"] .profile-tile,body[data-theme="outline"] .bottom-nav,body[data-theme="outline"] .nav-item,body[data-theme="outline"] .wallet,body[data-theme="outline"] .streak-pill,body[data-theme="outline"] .settings-section,body[data-theme="outline"] .room-upgrade-row{background:#080808!important;color:#fff!important;border:1px solid #fff!important;box-shadow:none!important}
+body[data-theme="outline"] .scene{background:#111!important;border:1px solid #fff}
+body[data-theme="outline"] .floor{background:#222!important;border-color:#fff!important}
+body[data-theme="outline"] .upgrade-buy,body[data-theme="outline"] .primary-btn{background:#050505!important;color:#fff!important;border:1px solid #fff!important}
+body[data-theme="amoled"] .app-shell,body[data-theme="amoled"] .room-card,body[data-theme="amoled"] .economy-strip>div,body[data-theme="amoled"] .actions button,body[data-theme="amoled"] .modal,body[data-theme="amoled"] .shop-item,body[data-theme="amoled"] .upgrade-card,body[data-theme="amoled"] .skill-upgrade,body[data-theme="amoled"] .profile-tile,body[data-theme="amoled"] .bottom-nav,body[data-theme="amoled"] .wallet,body[data-theme="amoled"] .streak-pill,body[data-theme="amoled"] .room-upgrade-row{background:#050505!important;color:#f5f5f5!important;border-color:#242424!important}
+body[data-theme="amoled"] .scene{background:#090909!important}
+body[data-theme="white"]{background:#f5f1f4!important;color:#302630!important}
+body[data-theme="white"] .app-shell,body[data-theme="white"] .room-card,body[data-theme="white"] .economy-strip>div,body[data-theme="white"] .status,body[data-theme="white"] .actions button,body[data-theme="white"] .modal,body[data-theme="white"] .shop-item,body[data-theme="white"] .upgrade-card,body[data-theme="white"] .skill-upgrade,body[data-theme="white"] .profile-tile,body[data-theme="white"] .bottom-nav,body[data-theme="white"] .wallet,body[data-theme="white"] .streak-pill,body[data-theme="white"] .room-upgrade-row{background:#fff!important;color:#302630!important;border-color:#e2d5dd!important}
+body[data-theme="white"] .modal h3,body[data-theme="white"] .upgrade-name,body[data-theme="white"] .shop-item b,body[data-theme="white"] .room-upgrade-name b{color:#382b35!important}
+body[data-theme="white"] .upgrade-desc,body[data-theme="white"] .modal-sub,body[data-theme="white"] .shop-item small{color:#756875!important}
+body[data-theme="white"] .scene{background:linear-gradient(145deg,#eadde7,#f8edf3)!important}
+body[data-theme="white"] .floor{background:#dfcbd8!important;border-color:#c8aebd!important}
+body[data-theme="white"] .actions button{border:1px solid #dfcbd8!important}
+.settings-section{margin:18px 0;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink)}
+.settings-section h4{margin:0 0 12px;font-size:14px}
+.settings-language{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.settings-language .theme-option{justify-content:space-between}
+.profile-hero{display:flex;align-items:center;gap:16px;padding:18px;margin:4px 0 17px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(135deg,#3b2638,#211923)}
+.profile-avatar{width:88px;height:88px;flex:none;display:grid;place-items:center;border-radius:22px;background:#ffffff12;overflow:hidden}
+.profile-avatar img{width:100%;height:100%;object-fit:contain}
+.profile-kicker{font-size:9px;letter-spacing:1.6px;color:#f3a8c8;font-weight:900}
+.profile-hero h3{margin:5px 0!important;padding:0!important;border:0!important;font-size:23px!important}
+.profile-hero p{margin:0;color:var(--muted);font-size:11px}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-tile{min-width:0;min-height:96px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:13px;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--ink)}
+.profile-tile>span{font-size:20px}.profile-tile small{font-size:10px;color:var(--muted)}.profile-tile b{font-size:16px;overflow-wrap:anywhere}
+.profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.bottom-nav{position:fixed!important;left:0;right:0;bottom:0;z-index:120!important;display:flex!important;visibility:visible!important;opacity:1!important}
+.modal-backdrop{z-index:100!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important}
+.modal{height:calc(100dvh - 68px - env(safe-area-inset-bottom))!important;min-height:0!important;max-height:calc(100dvh - 68px - env(safe-area-inset-bottom))!important}
+@media(min-width:700px){.modal-backdrop{padding-bottom:0!important}.modal{height:100dvh!important;max-height:100dvh!important}}
+/* A lived-in cat room */
+.scene{background:linear-gradient(180deg,#39283d 0%,#65445a 68%,#8c6374 69%,#67495a 100%)!important;overflow:hidden}
+.scene:before{content:"✦  ✧  ·  ✦";left:8%;top:13%;font-size:20px;letter-spacing:18px}
+.scene:after{content:"🌿";right:7%;top:45%;font-size:35px;opacity:.9}
+.scene .window{width:104px;height:78px;left:18px;top:18px;border:6px solid #8c6b83;border-radius:14px;background:linear-gradient(#b6d9ed,#f6d9e6);box-shadow:0 0 0 3px #e9c8da55,0 8px 20px #160c1844}
+.scene .window:after{content:"";position:absolute;left:48%;top:0;bottom:0;width:4px;background:#8c6b83}
+.scene .floor{height:31%;background:repeating-linear-gradient(90deg,#9b7180 0 2px,#805b6e 2px 54px)!important;border-top:5px solid #d6a5bd;bottom:0}
+.scene .sun-glow{width:110px;height:110px;right:12%;top:8%;background:#ffe2a5;border-radius:50%;filter:blur(2px);opacity:.2}
+.scene .room-prop{position:absolute;z-index:2;bottom:22%;font-size:35px;filter:drop-shadow(0 5px 4px #24142166)}
+.scene .room-prop.sofa{left:9%}.scene .room-prop.plant{right:8%}.scene .room-prop.lamp{right:27%;bottom:25%}
