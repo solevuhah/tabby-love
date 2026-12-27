@@ -412,7 +412,7 @@
   async function inviteCoop() {
     if (activeCoop) return toast('Вы уже вместе выращиваете питомца ♡');
     if (!COOP_API_URL) return toast('Совместная игра пока не подключена к серверу.');
-    if (pendingCoopInviteToken) return shareCoopInvite(pendingCoopInviteToken);
+    // Always request a fresh invitation; the server invalidates any previous unused link.
     try {
       const result = await coopApi('coop_create_invite', { data: coopSharedSnapshot() });
       pendingCoopInviteToken = result.token;
