@@ -44,77 +44,25 @@
     catch (e) { return fresh(); }
   }
   let state = load();
-  // Заполним адрес Worker после создания Cloudflare. Пока оставлен резервный старый сервер,
-  // чтобы игра не потеряла синхронизацию до завершения настройки.
-  const CLOUDFLARE_API_URL = '';
-  const LEGACY_SERVER_URL = 'https://script.google.com/macros/s/AKfycbzxgbL6CYEv7VRpx8wPleYX2CeWKrz4D8PFih3rIP1SFd6ka_ZLvDVMWiwZYYl8gTY3Gw/exec';
-  let cloudReady = false, cloudTimer = null, serverTimer = null, lastCloudWrite = 0, gameReady = false, serverReady = false;
-  let serverSequence = 0;
+  // Все облачные сохранения игры обслуживает Cloudflare Worker + D1.
+  const CLOUDFLARE_API_URL = 'https://tabby-love.sonlebedevv2.workers.dev';
+  let serverTimer = null, gameReady = false, serverReady = false;
   function serverRequest(action, data) {
     const initData = tg && tg.initData;
     if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
-
-    if (CLOUDFLARE_API_URL) {
-      const apiBase = CLOUDFLARE_API_URL.endsWith('/') ? CLOUDFLARE_API_URL.slice(0, -1) : CLOUDFLARE_API_URL;
-      return fetch(apiBase + '/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, initData, data: data || null })
-      }).then(async response => {
-        let result;
-        try { result = await response.json(); }
-        catch (e) { throw new Error('Cloudflare вернул некорректный ответ'); }
-        if (!response.ok || !result || result.ok !== true) {
-          throw new Error(result && result.error || 'Ошибка Cloudflare API');
-        }
-        return result;
-      });
-    }
-
-    // Временный резерв до подключения Worker.
-    return new Promise((resolve, reject) => {
-      const callbackName = '__tabbyReply' + (++serverSequence);
-      const params = new URLSearchParams({action, initData, callback: callbackName});
-      if (data) {
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
-          .replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
-        params.set('data', encoded);
+    return fetch(CLOUDFLARE_API_URL + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, initData, data: data || null })
+    }).then(async response => {
+      let result;
+      try { result = await response.json(); }
+      catch (e) { throw new Error('Cloudflare вернул некорректный ответ'); }
+      if (!response.ok || !result || result.ok !== true) {
+        throw new Error(result && result.error || 'Ошибка Cloudflare API');
       }
-      const script = document.createElement('script');
-      let settled = false;
-      const finish = (err, result) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        delete window[callbackName];
-        script.remove();
-        if (err) reject(err); else resolve(result);
-      };
-      const timer = setTimeout(() => finish(new Error('Сервер не ответил')), 12000);
-      window[callbackName] = result => {
-        if (!result || result.ok !== true) return finish(new Error(result && result.error || 'Ошибка сервера'));
-        finish(null, result);
-      };
-      script.onerror = () => finish(new Error('Не удалось подключиться к серверу сохранений'));
-      script.src = LEGACY_SERVER_URL + '?' + params.toString();
-      document.head.appendChild(script);
+      return result;
     });
-  }
-  function queueCloudSave() {
-    return; // Облачное сохранение выполняется через API.
-    const cloud = tg && tg.CloudStorage;
-    if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
-    const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
-    cloudTimer = setTimeout(() => {
-      cloudTimer = null; lastCloudWrite = Date.now();
-      const payload = JSON.stringify(state);
-      if (payload.length > 4096) return;
-      try {
-        cloud.setItem(KEY, payload, (err, stored) => {
-          if (err || stored === false) console.warn('Telegram CloudStorage save failed', err);
-        });
-      } catch (e) { console.warn('Telegram CloudStorage save failed', e); }
-    }, wait);
   }
   function queueServerSave() {
     if (!serverReady || serverTimer) return;
@@ -123,7 +71,6 @@
       const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
       try {
         await serverRequest('save', snapshot);
-        if (cloudReady) queueCloudSave();
       } catch (e) { console.warn('Server save failed', e); }
     }, 1800);
   }
@@ -131,7 +78,6 @@
     state.last = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Не удалось сохранить игру на этом устройстве.'); }
-    queueCloudSave();
     queueServerSave();
   }
   const clamp = v => Math.max(0, Math.min(100, v));
@@ -453,27 +399,7 @@
       Number(value.level) >= 1 && Number.isFinite(Number(value.coins)) &&
       Number(value.coins) >= 0;
   }
-  function readTelegramCloud() {
-    return new Promise(resolve => {
-      const cloud = tg && tg.CloudStorage;
-      if (!cloud || typeof cloud.getItem !== 'function') return resolve(null);
-      let done = false;
-      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 5000);
-      try {
-        cloud.getItem(KEY, (err, value) => {
-          if (done) return;
-          done = true; clearTimeout(timer);
-          if (err || !value) return resolve(null);
-          try {
-            const parsed = JSON.parse(value);
-            resolve(validSave(parsed) ? normalizeState(parsed) : null);
-          } catch (e) { resolve(null); }
-        });
-      } catch (e) { clearTimeout(timer); resolve(null); }
-    });
-  }
   async function startCloudSync() {
-    cloudReady = false;
     serverReady = false;
     const localState = state;
     const hasInitData = !!(tg && tg.initData);
@@ -490,13 +416,12 @@
         serverReady = true;
       } catch (e) {
         console.warn('Tabby Love server sync unavailable:', e);
-        // При недоступности сервера используем локальную копию, не CloudStorage.
+        // При недоступности сервера используем локальную копию, не Cloudflare.
       }
     } else {
       console.warn('Telegram initData is unavailable; cross-device sync cannot authenticate.');
       // Без Telegram initData сервер не может безопасно связать сохранение с аккаунтом.
     }
-    cloudReady = false;
     finishGame();
     save();
   } setInterval(()=>{
