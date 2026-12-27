@@ -4,8 +4,8 @@ compatibility_date = "2026-12-27"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "tabby-love"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "tabby-love-db"
+database_id = "7658f3ab-295b-462a-a44c-1becede2b925"
 
 [vars]
 GAME_URL = "https://solevuhah.github.io/tabby-love/"
