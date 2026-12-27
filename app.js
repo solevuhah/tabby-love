@@ -44,59 +44,53 @@
     catch (e) { return fresh(); }
   }
   let state = load();
-  // Все облачные сохранения игры обслуживает Cloudflare Worker + D1.
-  const CLOUDFLARE_API_URL = 'https://tabby-love.sonlebedevv2.workers.dev';
+  // Основное облачное сохранение — Telegram CloudStorage, отдельно для каждого аккаунта.
+  const CLOUD_SAVE_KEY = 'tabby_love_save_v1';
   let serverTimer = null, gameReady = false, serverReady = false, cloudUnavailable = false;
-  let serverSaveInFlight = false, serverSavePending = false, serverSaveKeepalive = false;
+  let serverSaveInFlight = false, serverSavePending = false;
   let lastCloudSaveWarning = 0;
-  function serverRequest(action, data, options = {}) {
-    const initData = tg && tg.initData;
-    if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
-    return fetch(CLOUDFLARE_API_URL + '/api', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, initData, data: data || null }),
-      keepalive: !!options.keepalive
-    }).then(async response => {
-      let result;
-      try { result = await response.json(); }
-      catch (e) { throw new Error('Cloudflare вернул некорректный ответ'); }
-      if (!response.ok || !result || result.ok !== true) {
-        throw new Error(result && result.error || 'Ошибка Cloudflare API');
-      }
-      return result;
+  function telegramCloudGet() {
+    return new Promise((resolve, reject) => {
+      const storage = tg && tg.CloudStorage;
+      if (!storage || typeof storage.getItem !== 'function') return reject(new Error('Telegram CloudStorage недоступно'));
+      storage.getItem(CLOUD_SAVE_KEY, (error, value) => {
+        if (error) reject(error);
+        else resolve(value || '');
+      });
+    });
+  }
+  function telegramCloudSet(value) {
+    return new Promise((resolve, reject) => {
+      const storage = tg && tg.CloudStorage;
+      if (!storage || typeof storage.setItem !== 'function') return reject(new Error('Telegram CloudStorage недоступно'));
+      storage.setItem(CLOUD_SAVE_KEY, value, error => error ? reject(error) : resolve(true));
     });
   }
   function queueServerSave(options = {}) {
     if (!serverReady) return;
     serverSavePending = true;
-    if (options.keepalive) serverSaveKeepalive = true;
     if (serverTimer) clearTimeout(serverTimer);
-    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1800);
+    serverTimer = setTimeout(flushServerSave, options.immediate ? 0 : 1200);
   }
   async function flushServerSave() {
     serverTimer = null;
     if (!serverReady || serverSaveInFlight || !serverSavePending) return;
     serverSaveInFlight = true;
-    const useKeepalive = serverSaveKeepalive;
-    serverSaveKeepalive = false;
     serverSavePending = false;
-    const snapshot = normalizeState(JSON.parse(JSON.stringify(state)));
+    const snapshot = JSON.stringify(normalizeState(JSON.parse(JSON.stringify(state))));
     try {
-      await serverRequest('save', snapshot, { keepalive: useKeepalive });
+      await telegramCloudSet(snapshot);
     } catch (e) {
-      console.warn('Server save failed:', e);
+      console.warn('Telegram CloudStorage save failed:', e);
       serverSavePending = true;
       const now = Date.now();
       if (now - lastCloudSaveWarning > 30000) {
         lastCloudSaveWarning = now;
-        toast('Не удалось отправить сохранение в облако. Повторим попытку позже.');
+        toast('Telegram не подтвердил облачное сохранение. Повторим попытку позже.');
       }
     } finally {
       serverSaveInFlight = false;
-      if (serverSavePending && !serverTimer) {
-        serverTimer = setTimeout(flushServerSave, 5000);
-      }
+      if (serverSavePending && !serverTimer) serverTimer = setTimeout(flushServerSave, 5000);
     }
   }
   function save() {
@@ -426,31 +420,32 @@
   }
   async function startCloudSync() {
     serverReady = false;
-    const hasInitData = !!(tg && tg.initData);
-    if (hasInitData) {
+    if (tg && tg.CloudStorage) {
       try {
-        const result = await serverRequest('load');
-        if (result.save && validSave(result.save)) {
-          state = normalizeState(result.save);
+        const raw = await telegramCloudGet();
+        if (raw) {
+          const cloudSave = JSON.parse(raw);
+          if (!validSave(cloudSave)) throw new Error('Сохранение в Telegram CloudStorage повреждено');
+          state = normalizeState(cloudSave);
         } else {
-          // D1 пуста: начинаем новую игру, не импортируя старые локальные сохранения.
+          // В облаке Telegram пока нет сохранения этого аккаунта — начинаем новую игру.
           state = fresh();
-          await serverRequest('save', state);
+          await telegramCloudSet(JSON.stringify(state));
         }
         serverReady = true;
       } catch (e) {
-        console.warn('Tabby Love server sync unavailable:', e);
+        console.warn('Tabby Love Telegram CloudStorage unavailable:', e);
         cloudUnavailable = true;
-        // Используем только локальное сохранение v4; старые локальные данные не подмешиваем.
+        state = load();
       }
     } else {
-      console.warn('Telegram initData is unavailable; cross-device sync cannot authenticate.');
+      console.warn('Telegram CloudStorage is unavailable; using local device save.');
       cloudUnavailable = true;
-      // Без Telegram initData сервер не может безопасно связать сохранение с аккаунтом.
+      state = load();
     }
     finishGame();
     save();
-    if (cloudUnavailable) toast('Облако недоступно: прогресс пока сохранится только на этом устройстве.');
+    if (cloudUnavailable) toast('Облако Telegram недоступно: пока используется сохранение на устройстве.');
   } setInterval(()=>{
     if (!gameReady) return;
     const earned = incomePerSecond();
@@ -469,12 +464,12 @@
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState === 'hidden') {
       save();
-      queueServerSave({ immediate: true, keepalive: true });
+      queueServerSave({ immediate: true });
     }
   });
   window.addEventListener('pagehide',()=>{
     save();
-    queueServerSave({ immediate: true, keepalive: true });
+    queueServerSave({ immediate: true });
   });
   render();
   startCloudSync();
