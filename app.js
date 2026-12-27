@@ -551,7 +551,7 @@
     openModal('<h3>🏡 Моя комната</h3><p class="modal-sub">Выбирай обои и декор, а затем расставляй предметы в комнате.</p>'+decorShopMarkup()+'<div class="room-editor" id="roomEditor"><div class="editor-top"><b>✥ Расстановка</b><span id="editorSelected">Нажми на предмет</span><button type="button" id="finishRoomEdit">Готово ✓</button></div><label>Размер <input id="editorSize" type="range" min="55" max="150" value="100"></label><small>Чтобы двигать предмет, включи режим расстановки кнопкой ниже.</small></div><button class="upgrade-buy room-stock-btn" id="roomStock">↩ Сток — вернуть исходный вид комнаты</button>');
     editor=$('roomEditor');sizeInput=$('editorSize');bindDecorShop();if(roomEditing)scene.classList.add('room-editing');
     $('roomStock').onclick=()=>{
-      state.decorEquipped={wallpaper:'wallpaper_pink'};
+      state.decorEquipped={};
       state.decorLayout={};state.petScale=1;
       save();render();roomCustomize();toast('Комната возвращена к исходному виду');
     };
