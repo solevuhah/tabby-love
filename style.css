@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .scene{height:260px;margin:14px 0;border-radius:17px;position:relative;overflow:hidden;background:linear-gradient(180deg,#302337,#392332 75%,#472936)}
 .sun-glow{position:absolute;width:160px;height:160px;border-radius:50%;background:#f3a4c3;opacity:.12;top:20px;left:calc(50% - 80px);filter:blur(8px)}
 .window{position:absolute;right:18px;top:17px;width:74px;height:82px;border:5px solid #634657;border-radius:9px;background:linear-gradient(#586075,#51404f);display:flex;justify-content:space-around;padding-top:9px;color:#e8c9d8;font-size:15px}
-.plant{position:absolute;left:16px;bottom:45px;font-size:34px;opacity:.8}.floor{position:absolute;bottom:0;height:42px;width:100%;background:#573343;border-top:3px solid #714357}
+.floor{position:absolute;bottom:0;height:42px;width:100%;background:#573343;border-top:3px solid #714357}
 .pet-wrap{position:absolute;z-index:2;left:50%;bottom:13px;transform:translateX(-50%);width:200px;height:215px;display:flex;align-items:flex-end;justify-content:center}
 .pet-wrap img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 7px #0004);transition:transform .2s;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:auto}
 .pet-wrap.bounce img{animation:bounce .5s ease}
