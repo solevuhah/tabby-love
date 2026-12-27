@@ -834,7 +834,7 @@
     const stat=(emoji,label,value)=>'<div class="profile-tile"><span>'+emoji+'</span><small>'+label+'</small><b>'+value+'</b></div>';
     openModal('<div class="profile-hero"><div class="profile-avatar"><img src="'+selectedCatImage()+'" alt=""></div><div><span class="profile-kicker">TABBY LOVE CLUB</span><h3>'+escapeHtml(state.name)+'</h3><p>'+(en?'Your lovely companion':'Твой пушистый компаньон')+'</p></div></div><div class="profile-grid">'+
       stat('⭐',en?'Level':'Уровень',state.level)+stat('🪙',en?'Coins':'Монетки',round(state.coins).toLocaleString(en?'en-US':'ru-RU'))+
-      stat('💰',en?'Income / sec':'Доход / сек',incomePerSecond())+stat('🔥',en?'Login streak':'Серия входов',state.loginStreak+' '+(en?'days':'дн.'))+
+      stat('💰',en?'Income / sec':'Доход / сек',totalIncomePerSecond())+stat('🔥',en?'Login streak':'Серия входов',state.loginStreak+' '+(en?'days':'дн.'))+
       stat('🧸',en?'Items':'Предметы',state.owned.length)+stat('✨',en?'Rebirths':'Перерождения',state.rebirths)+
       stat('🏆',en?'Total earned':'Всего заработано',round(state.totalEarned).toLocaleString(en?'en-US':'ru-RU'))+stat('👤',en?'Owner':'Хозяин',escapeHtml(state.ownerName||'—'))+
       '</div><div class="profile-actions"><button class="primary-btn" id="profileRename">✏️ '+(en?'Rename pet':'Переименовать котика')+'</button><button class="primary-btn" id="profileSettings">⚙️ '+(en?'Settings':'Настройки')+'</button></div>');
