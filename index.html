@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#000000"><meta name="description" content="Tabby Love — уютная idle-игра про серого полосатого котика"><meta name="tabby-worker-api" content="https://tabby-love.sonlebedevv2.workers.dev/api">
-  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=global-reset-v4-20261227">
+  <title>Tabby Love ♡</title><link rel="stylesheet" href="style.css?v=intro-wizard-v5-20261227">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -61,16 +61,28 @@
     </div>
     <button class="primary-btn" id="introNext">Открыть коробку</button>
     <form id="introNameForm" class="intro-name-form">
-      <label for="introName">Как назовём котика?</label><input id="introName" class="text-input" maxlength="18" placeholder="Например, Пончик" autocomplete="off" required>
-      <label for="ownerNameInput" class="owner-label">А как зовут хозяина?</label><input id="ownerNameInput" class="text-input" maxlength="18" placeholder="Твоё имя" autocomplete="off" required>
-      <span class="owner-label">Как котику к тебе обращаться?</span>
-      <div class="gender-choice"><label><input type="radio" name="ownerGender" value="female" checked> Женский род</label><label><input type="radio" name="ownerGender" value="male"> Мужской род</label></div>
-      <button class="primary-btn" type="submit">Сохранить и начать ♡</button>
+      <section class="intro-step" data-intro-step="0">
+        <span class="owner-label">Кто у нас появился?</span>
+        <div class="gender-choice"><label><input type="radio" name="introCatGender" value="male" checked> 🐱 Мальчик</label><label><input type="radio" name="introCatGender" value="female"> 🐱 Девочка</label></div>
+      </section>
+      <section class="intro-step" data-intro-step="1" hidden>
+        <label for="introName">Как назовём котика?</label>
+        <input id="introName" class="text-input" maxlength="18" placeholder="Например, Пончик" autocomplete="off">
+      </section>
+      <section class="intro-step" data-intro-step="2" hidden>
+        <label for="ownerNameInput">Как зовут тебя?</label>
+        <input id="ownerNameInput" class="text-input" maxlength="18" placeholder="Твоё имя" autocomplete="off">
+      </section>
+      <section class="intro-step" data-intro-step="3" hidden>
+        <span class="owner-label">Как к тебе обращаться?</span>
+        <div class="gender-choice"><label><input type="radio" name="ownerGender" value="female" checked> Женский род</label><label><input type="radio" name="ownerGender" value="male"> Мужской род</label></div>
+      </section>
+      <button class="primary-btn" id="introStepNext" type="button">Далее →</button>
     </form>
   </div>
 </div>
 <div class="streak-overlay" id="streakOverlay"><div class="streak-pop"><div class="streak-flame">🔥</div><div class="streak-title">Серия входов!</div><div class="streak-number"><b id="streakPopupValue">1</b> <span>день</span></div><p>Ты снова заглянул(а) к своему котику ♡</p><button id="streakPopupClose" class="primary-btn">Продолжить</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" id="modalClose">×</button><div id="modalContent"></div></div></div>
-<script src="app.js?v=global-reset-v4-20261227"></script>
+<script src="app.js?v=intro-wizard-v5-20261227"></script>
 </body></html>
