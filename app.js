@@ -5,6 +5,10 @@
   const KEY = 'tabby-love-save-v4';
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
+  const PRICE_MULTIPLIER = 1.3;
+  const adjustedPrice = base => Number(base) > 0 ? Math.ceil(Number(base) * PRICE_MULTIPLIER) : 0;
+  const itemUpgradeCost = (item, level) => Math.ceil(item.price * PRICE_MULTIPLIER * Math.pow(2.3, level));
+  const skillUpgradeCost = (base, growth, level) => Math.ceil(base * PRICE_MULTIPLIER * Math.pow(growth, level));
   const items = [
     {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:180,income:1,click:1},
     {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:450,income:2,click:2},
@@ -641,7 +645,7 @@
       const el=roomScene.querySelector(selector);
       if(!el)return;
       el.hidden=!eq[key]||!state.decorOwned.includes(eq[key]);
-      if(key==='sofa'||key==='tv')el.dataset.style=eq[key]||'';
+      if(key==='sofa'||key==='tv'||key==='plant')el.dataset.style=eq[key]||'';
       applyDecorLayout(key,el);
     });
     const table=roomScene.querySelector('.decor-tv-table');
@@ -654,7 +658,8 @@
     const groups=[['wallpaper','🎨 Обои'],['sofa','🛋️ Диваны'],['tv','📺 Телевизоры'],['rug','🧸 Коврики'],['painting','🖼️ Картины'],['litter','🐾 Лотки'],['plant','🪴 Растения'],['shelf','📚 Полочки']];
     const cards=groups.map(([type,title])=>'<div class="decor-group"><h4>'+title+'</h4><div class="decor-grid">'+decorItems.filter(d=>d.type===type).map(d=>{
       const owned=state.decorOwned.includes(d.id),equipped=state.decorEquipped[type]===d.id;
-      return '<article class="decor-card"><div class="decor-preview">'+d.emoji+'</div><b>'+d.name+'</b><small>'+d.desc+'</small><button class="upgrade-buy" data-decor="'+d.id+'" '+(!owned&&state.coins<d.price?'disabled':'')+'>'+(equipped?'✓ Установлено':owned?'Установить':d.price===0?'Получить бесплатно':'Купить · '+d.price.toLocaleString('ru-RU')+' 🪙')+'</button></article>';
+      const cost=adjustedPrice(d.price);
+      return '<article class="decor-card"><div class="decor-preview">'+d.emoji+'</div><b>'+d.name+'</b><small>'+d.desc+'</small><button class="upgrade-buy" data-decor="'+d.id+'" '+(!owned&&state.coins<cost?'disabled':'')+'>'+(equipped?'✓ Установлено':owned?'Установить':cost===0?'Получить бесплатно':'Купить · '+cost.toLocaleString('ru-RU')+' 🪙')+'</button></article>';
     }).join('')+'</div></div>').join('');
     return '<section class="decor-store"><div class="upgrade-section-title"><span>🏡</span><div><b>Декор комнаты</b><small>Только внешний вид, без игровых бонусов</small></div></div><div class="upgrade-wallet"><span>ТВОЙ БАЛАНС</span><b>🪙 '+state.coins.toLocaleString('ru-RU')+'</b></div>'+cards+'</section>';
   }
@@ -662,7 +667,8 @@
     document.querySelectorAll('[data-decor]').forEach(b=>b.onclick=()=>{
       const d=decorItems.find(x=>x.id===b.dataset.decor); if(!d)return;
       const owned=state.decorOwned.includes(d.id);
-      if(!owned){if(state.coins<d.price)return toast('Пока не хватает монеток 🪙');state.coins-=d.price;state.decorOwned.push(d.id);}
+      const cost=adjustedPrice(d.price);
+      if(!owned){if(state.coins<cost)return toast('Пока не хватает монеток 🪙');state.coins-=cost;state.decorOwned.push(d.id);}
       state.decorEquipped[d.type]=d.id;
       save();render();roomCustomize();toast('Предмет установлен в комнате ♡');
     });
@@ -687,7 +693,7 @@
   function shop() {
     const itemCard = it => {
       const lv = state.itemLevels[it.id] || 0;
-      const cost = Math.floor(it.price * Math.pow(2.3, lv));
+      const cost = itemUpgradeCost(it, lv);
       const mark = it.emoji;
       return '<article class="upgrade-card">' +
         '<div class="upgrade-card-top"><span class="upgrade-mark">' + mark + '</span><span class="upgrade-level">УР. ' + lv + '</span></div>' +
@@ -695,8 +701,8 @@
         '<div class="upgrade-bonus"><span>+' + it.income + ' 🪙/сек</span><span>+' + it.click + ' за клик</span></div>' +
         '<button class="upgrade-buy" data-upgrade="' + it.id + '"' + (state.coins < cost ? ' disabled' : '') + '>✨ Улучшить · ' + cost.toLocaleString('ru-RU') + ' 🪙</button></article>';
     };
-    const incomeCost = Math.floor(100 * Math.pow(2.5, state.incomeLevel));
-    const clickCost = Math.floor(75 * Math.pow(2.4, state.clickLevel));
+    const incomeCost = skillUpgradeCost(100, 2.5, state.incomeLevel);
+    const clickCost = skillUpgradeCost(75, 2.4, state.clickLevel);
     let html = '<h3>🛍️ Магазин</h3>' + decorShopMarkup() +
       '<p class="modal-sub">Прокачивай предметы по уровням. Стоимость каждого следующего уровня растёт, а уже купленные бонусы остаются навсегда — даже после перерождения.</p>' +
       '<div class="upgrade-wallet"><span>👛 ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
@@ -717,18 +723,18 @@
   }
   function upgradeItem(id) {
     const it=items.find(x=>x.id===id); if(!it)return;
-    const lv=state.itemLevels[id]||0, cost=Math.floor(it.price*Math.pow(2.15,lv));
+    const lv=state.itemLevels[id]||0, cost=itemUpgradeCost(it,lv);
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.itemLevels[id]=lv+1; if(!state.owned.includes(id))state.owned.push(id);
     save(); render(); shop(); toast(it.name+' улучшен до уровня '+(lv+1)+'!');
   }
   function upgradeIncome() {
-    const cost=Math.floor(100*Math.pow(2.35,state.incomeLevel));
+    const cost=skillUpgradeCost(100,2.5,state.incomeLevel);
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.incomeLevel++; save(); render(); shop(); toast('Пассивный доход увеличен!');
   }
   function upgradeClick() {
-    const cost=Math.floor(75*Math.pow(2.25,state.clickLevel));
+    const cost=skillUpgradeCost(75,2.4,state.clickLevel);
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
@@ -758,12 +764,13 @@
   function bedShop() {
     const bed=currentBed();
     const already=state.bedTier>state.rebirths;
-    openModal('<h3>🛏️ Новая лежанка</h3><p class="modal-sub">Для следующего перерождения нужна особенная лежанка. Купленные улучшения и предметы не пропадут.</p><div class="bed-card"><div class="emoji">'+bed.emoji+'</div><b>'+bed.name+'</b><p>Требуемый уровень: '+bed.level+'</p><p>Цена: 🪙 '+bed.price.toLocaleString('ru-RU')+'</p><button class="primary-btn" id="buyBed" '+(already?'disabled':'')+'>'+(already?'Уже куплена':'🛒 Купить лежанку')+'</button></div><button class="primary-btn" id="rebirthButton" '+(!already?'disabled':'')+'>Переродиться</button><p class="modal-sub">После перерождения сбросятся монетки, уровень и опыт. Все предметы, их уровни и постоянные улучшения сохранятся. Доход навсегда вырастет на 25%.</p>');
+    const bedCost=adjustedPrice(bed.price);
+    openModal('<h3>🛏️ Новая лежанка</h3><p class="modal-sub">Для следующего перерождения нужна особенная лежанка. Купленные улучшения и предметы не пропадут.</p><div class="bed-card"><div class="emoji">'+bed.emoji+'</div><b>'+bed.name+'</b><p>Требуемый уровень: '+bed.level+'</p><p>Цена: 🪙 '+bedCost.toLocaleString('ru-RU')+'</p><button class="primary-btn" id="buyBed" '+(already?'disabled':'')+'>'+(already?'Уже куплена':'🛒 Купить лежанку')+'</button></div><button class="primary-btn" id="rebirthButton" '+(!already?'disabled':'')+'>Переродиться</button><p class="modal-sub">После перерождения сбросятся монетки, уровень и опыт. Все предметы, их уровни и постоянные улучшения сохранятся. Доход навсегда вырастет на 25%.</p>');
     $('buyBed').onclick=()=>{
       if(state.bedTier>state.rebirths)return;
       if(state.level<bed.level)return toast('Сначала достигни '+bed.level+' уровня!');
-      if(state.coins<bed.price)return toast('Нужно ещё '+(bed.price-state.coins).toLocaleString('ru-RU')+' монеток');
-      state.coins-=bed.price; state.bedTier=state.rebirths+1; save(); render(); bedShop(); toast('Новая лежанка куплена! ♡');
+      if(state.coins<bedCost)return toast('Нужно ещё '+(bedCost-state.coins).toLocaleString('ru-RU')+' монеток');
+      state.coins-=bedCost; state.bedTier=state.rebirths+1; save(); render(); bedShop(); toast('Новая лежанка куплена! ♡');
     };
     $('rebirthButton').onclick=doRebirth;
   }
