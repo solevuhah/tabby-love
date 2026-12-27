@@ -49,40 +49,26 @@
   }
   let state = load();
   // Единственное облачное хранилище — прежний Google Apps Script backend.
-  const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzxgbL6CYEv7VRpx8wPleYX2CeWKrz4D8PFih3rIP1SFd6ka_ZLvDVMWiwZYYl8gTY3Gw/exec';
+  const SERVER_URL = 'https://tabby-love.sonlebedevv2.workers.dev/api';
   let serverTimer = null, gameReady = false, serverReady = false;
   let serverSequence = 0, serverSaveInFlight = false, serverSavePending = false;
   let lastServerWarning = 0;
 
   function serverRequest(action, data) {
-    return new Promise((resolve, reject) => {
-      const initData = tg && tg.initData;
-      if (!initData) return reject(new Error('Telegram initData недоступен'));
-      const callbackName = '__tabbyReply' + (++serverSequence);
-      const params = new URLSearchParams({action, initData, callback: callbackName});
-      if (data) {
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))))
-          .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
-        params.set('data', encoded);
+    const initData = tg && tg.initData;
+    if (!initData) return Promise.reject(new Error('Telegram initData недоступен'));
+    return fetch(SERVER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, initData, data: data || null })
+    }).then(async response => {
+      let result;
+      try { result = await response.json(); }
+      catch { throw new Error('Сервер вернул некорректный ответ'); }
+      if (!response.ok || !result || result.ok !== true) {
+        throw new Error(result && result.error || 'Ошибка API сохранений');
       }
-      const script = document.createElement('script');
-      let settled = false;
-      const finish = (err, result) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        delete window[callbackName];
-        script.remove();
-        if (err) reject(err); else resolve(result);
-      };
-      const timer = setTimeout(() => finish(new Error('Сервер сохранений не ответил за 15 секунд')), 15000);
-      window[callbackName] = result => {
-        if (!result || result.ok !== true) return finish(new Error(result && result.error || 'Ошибка сервера сохранений'));
-        finish(null, result);
-      };
-      script.onerror = () => finish(new Error('Не удалось подключиться к Google Apps Script'));
-      script.src = SERVER_URL + '?' + params.toString();
-      document.head.appendChild(script);
+      return result;
     });
   }
 
@@ -102,7 +88,7 @@
     try {
       await serverRequest('save', snapshot);
     } catch (e) {
-      console.warn('Google Apps Script save failed:', e);
+      console.warn('Cloudflare save failed:', e);
       serverSavePending = true;
       const now = Date.now();
       if (now - lastServerWarning > 30000) {
@@ -468,7 +454,7 @@
         }
         serverReady = true;
       } catch (e) {
-        console.warn('Tabby Love Google Apps Script sync unavailable:', e);
+        console.warn('Tabby Love save server unavailable:', e);
         state = localState;
       }
     } else {
