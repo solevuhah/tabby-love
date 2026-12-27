@@ -607,6 +607,14 @@
     decayNeeds(elapsed, document.visibilityState === 'hidden');
     save(); render();
   },1000);
+  const idleCatLines = ['Мур-р-р… ♡','Мяу!','Пур-пур-пур~','Мрр? Ты здесь?','Мяу-мяу, привет!','Так уютно…','*тихонько мурлычет*','Погладь меня ещё ♡','Мур! Хорошего дня!','Мяу, я тут!'];
+  setInterval(()=>{
+    if (!gameReady || document.visibilityState === 'hidden') return;
+    const speech = $('speech');
+    if (speech && !speech.classList.contains('show')) {
+      bubble(idleCatLines[Math.floor(Math.random() * idleCatLines.length)]);
+    }
+  }, 12000);
   let appWasHidden=false;
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState === 'hidden') {
