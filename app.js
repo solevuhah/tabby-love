@@ -472,6 +472,16 @@
   }
   function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
+  function wellCaredBonusActive() {
+    return state.hunger >= 80 && state.happy >= 80 && state.energy >= 80 && state.clean >= 80;
+  }
+  function totalIncomePerSecond() {
+    const passive = incomePerSecond();
+    if (!wellCaredBonusActive()) return passive;
+    // A well-cared-for cat boosts passive income by 25% and earns one normal
+    // tap reward automatically every second.
+    return Math.round(passive * 1.25) + round(clickReward());
+  }
   const NEED_RATE_PER_MINUTE = 100 / 3; // от 100 до 0 примерно за 3 минуты
   function decayNeeds(elapsedMs, whileAway = false) {
     const minutes = Math.max(0, Number(elapsedMs) || 0) / 60000;
@@ -487,7 +497,7 @@
     const elapsed = Math.max(0, Math.min(30 * 24 * 60 * 60000, now - (state.last || now)));
     if (elapsed > 1000) {
       const offlineCap = 1000 * ((state.rebirths || 0) + 1);
-      const earned = Math.min(offlineCap, round(incomePerSecond() * elapsed / 1000));
+      const earned = Math.min(offlineCap, round(totalIncomePerSecond() * elapsed / 1000));
       state.coins += earned; state.totalEarned += earned;
       decayNeeds(elapsed, true);
       state.offlineEarned = earned;
@@ -528,8 +538,16 @@
     if (Date.now() >= emotionUntil && $('petImage').getAttribute('src') !== selectedCatImage()) $('petImage').src = selectedCatImage();
     $('level').textContent = state.level;
     $('xpText').textContent = round(state.xp) + ' / ' + levelNeed(state.level) + ' опыта';
-    $('incomeValue').textContent = incomePerSecond().toLocaleString('ru-RU') + ' 🪙/сек';
+    $('incomeValue').textContent = totalIncomePerSecond().toLocaleString('ru-RU') + ' 🪙/сек';
     $('clickValue').textContent = '+' + round(clickReward()) + ' 🪙';
+    const careBonusNote = $('careBonusValue');
+    if (careBonusNote) {
+      const bonusOn = wellCaredBonusActive();
+      careBonusNote.hidden = !bonusOn;
+      careBonusNote.textContent = bonusOn
+        ? '✨ Бонус заботы: +25% к пассивному доходу и авто-клик +' + round(clickReward()) + ' 🪙/сек'
+        : '';
+    }
     $('rebirthValue').textContent = state.rebirths;
     setStat('hunger',state.hunger); setStat('happy',state.happy); setStat('energy',state.energy); setStat('clean',state.clean);
     updateMood();
@@ -1254,7 +1272,7 @@
   }
   setInterval(()=>{
     if (!gameReady || (activeCoop && !activeCoop.isTickOwner)) return;
-    const earned = incomePerSecond();
+    const earned = totalIncomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
     save(); render();
   },1000);
