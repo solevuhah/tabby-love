@@ -372,17 +372,27 @@
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
   function room() {
-    const ownedCount=items.filter(it=>(state.itemLevels[it.id]||0)>0).length;
-    let html='<h3>🎀 Коллекция котика</h3><p class="modal-sub">Все найденные и улучшенные вещи. Собрано '+ownedCount+' из '+items.length+' предметов.</p>'+
-      '<div class="upgrade-wallet"><span>📦 ПРЕДМЕТОВ В КОЛЛЕКЦИИ</span><b>'+ownedCount+' / '+items.length+'</b></div>'+
-      '<div class="upgrade-section-title"><span>01</span><div><b>🧸 Игрушки и уют</b><small>Предметы для повседневной жизни</small></div></div><div class="upgrade-grid">';
-    items.forEach((it,index)=>{
-      const lv=state.itemLevels[it.id]||0, owned=lv>0;
-      html+='<article class="upgrade-card collection-card '+(owned?'is-owned':'is-locked')+'"><div class="upgrade-card-top"><span class="upgrade-mark">'+it.emoji+'</span><span class="upgrade-level">'+(owned?'УР. '+lv:'ЕЩЁ НЕТ')+'</span></div><b class="upgrade-name">'+it.name+'</b><small class="upgrade-desc">'+(owned?'Уже есть у твоего котика ♡':'Пока не найдено — загляни в улучшения')+'</small><div class="upgrade-bonus"><span>+'+it.income+' 🪙/сек</span><span>+'+it.click+' за клик</span></div></article>';
-      if(index===7) html+='</div><div class="upgrade-section-title"><span>02</span><div><b>🎀 Аксессуары</b><small>Маленькие радости для котика</small></div></div><div class="upgrade-grid">';
-    });
-    html+='</div><div class="upgrade-section-title"><span>03</span><div><b>⚡ Твои навыки</b><small>Постоянный прогресс</small></div></div><div class="skill-upgrade-grid"><article class="skill-upgrade"><span class="skill-mark">💰</span><b>Автодоход</b><small>Уровень '+state.incomeLevel+'</small></article><article class="skill-upgrade"><span class="skill-mark">👆</span><b>Сила клика</b><small>Уровень '+state.clickLevel+'</small></article><article class="skill-upgrade"><span class="skill-mark">✨</span><b>Перерождения</b><small>'+state.rebirths+'</small></article></div>';
-    openModal(html);
+    const ownedCount = items.filter(it => (state.itemLevels[it.id] || 0) > 0).length;
+    const card = it => {
+      const lv = state.itemLevels[it.id] || 0, owned = lv > 0;
+      return '<article class="collection-item '+(owned?'owned':'locked')+'">'+
+        '<div class="collection-item-head"><span class="collection-item-icon">'+it.emoji+'</span><span class="collection-item-state">'+(owned?'УРОВЕНЬ '+lv:'НЕ ОТКРЫТО')+'</span></div>'+
+        '<b class="collection-item-name">'+it.name+'</b>'+
+        '<p class="collection-item-desc">'+(owned?'Есть в коллекции котика ♡':'Купи предмет в разделе «Улучшения», чтобы открыть')+'</p>'+
+        '<div class="collection-item-bonuses"><span>+'+it.income+' 🪙/сек</span><span>+'+it.click+' за клик</span></div>'+
+      '</article>';
+    };
+    const toys = items.slice(0,8).map(card).join('');
+    const accessories = items.slice(8).map(card).join('');
+    openModal('<div class="collection-page"><h3>Коллекция</h3>'+
+      '<p class="modal-sub">Все вещи, которые можно собрать для котика.</p>'+
+      '<div class="collection-summary"><span>СОБРАНО ПРЕДМЕТОВ</span><b>'+ownedCount+' <i>/ '+items.length+'</i></b><div class="collection-progress"><i style="width:'+Math.round(ownedCount/items.length*100)+'%"></i></div></div>'+
+      '<div class="collection-heading"><span>01</span><div><b>Игрушки и уют</b><small>Предметы для повседневной жизни</small></div></div><div class="collection-grid">'+toys+'</div>'+
+      '<div class="collection-heading"><span>02</span><div><b>Аксессуары</b><small>Особенные вещи для котика</small></div></div><div class="collection-grid">'+accessories+'</div>'+
+      '<div class="collection-heading"><span>03</span><div><b>Твои навыки</b><small>Постоянный прогресс</small></div></div><div class="collection-skills">'+
+      '<article><span>💰</span><b>Автодоход</b><small>Уровень '+state.incomeLevel+'</small></article>'+
+      '<article><span>👆</span><b>Сила клика</b><small>Уровень '+state.clickLevel+'</small></article>'+
+      '<article><span>✨</span><b>Перерождения</b><small>'+state.rebirths+'</small></article></div></div>');
   }
   function bedShop() {
     const bed=currentBed();
