@@ -49,7 +49,22 @@
     const cloud = tg && tg.CloudStorage;
     if (!cloud || !cloud.setItem || !cloudReady || cloudTimer) return;
     const wait = Math.max(0, 4000 - (Date.now() - lastCloudWrite));
-    cloudTimer = setTimeout(() => { cloudTimer = null; lastCloudWrite = Date.now(); try { cloud.setItem(KEY, JSON.stringify(state), err => { if (err) toast('Telegram не смог сохранить прогресс в облако. Проверь подключение.'); }); } catch (e) { toast('Ошибка записи в облако Telegram.'); } }, wait);
+    cloudTimer = setTimeout(() => {
+      cloudTimer = null; lastCloudWrite = Date.now();
+      const payload = JSON.stringify(state);
+      if (payload.length > 4096) { setCloudStatus('Сохранение слишком большое для Telegram CloudStorage: ' + payload.length + ' символов.'); return; }
+      try {
+        cloud.setItem(KEY, payload, (err, stored) => {
+          if (err || stored === false) {
+            const message = 'Ошибка записи CloudStorage: ' + String(err || 'Telegram вернул stored=false');
+            setCloudStatus(message); toast('Не удалось сохранить прогресс в облако Telegram.');
+          } else setCloudStatus('Облако: сохранено успешно · ' + new Date().toLocaleTimeString('ru-RU'));
+        });
+      } catch (e) {
+        setCloudStatus('Исключение записи CloudStorage: ' + String(e));
+        toast('Ошибка записи в облако Telegram.');
+      }
+    }, wait);
   }
   function save() {
     state.last = Date.now();
@@ -273,7 +288,7 @@
     if(tg?.openTelegramLink) tg.openTelegramLink(share); else window.open(share,'_blank');
   }
   function profile() {
-    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Сейв синхронизируется через Telegram CloudStorage только внутри Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
+    openModal('<h3>Паспорт питомца 🐾</h3><p class="modal-sub">Данные питомца и хозяина.</p><div class="profile-stat"><span>☁️ Синхронизация</span><b>' + escapeHtml($('cloudStatus')?.textContent || 'Проверка не завершена') + '</b></div><div class="profile-stat"><span>Имя котика</span><b>'+escapeHtml(state.name)+'</b></div><div class="profile-stat"><span>Хозяин</span><b>'+escapeHtml(state.ownerName || '—')+'</b></div><div class="profile-stat"><span>Пол обращения</span><b>'+(state.ownerGender==='male'?'Мужской':'Женский')+'</b></div><div class="profile-stat"><span>Серия входов 🔥</span><b>'+state.loginStreak+' дней · рекорд '+state.streakBest+'</b></div><div class="profile-stat"><span>Уровень</span><b>'+state.level+'</b></div><div class="profile-stat"><span>Монетки</span><b>🪙 '+round(state.coins).toLocaleString('ru-RU')+'</b></div><div class="profile-stat"><span>Доход</span><b>'+incomePerSecond().toLocaleString('ru-RU')+' 🪙/сек</b></div><div class="profile-stat"><span>Предметы</span><b>'+state.owned.length+'</b></div><div class="profile-stat"><span>Перерождения</span><b>'+state.rebirths+'</b></div><div class="profile-stat"><span>Всего заработано</span><b>'+round(state.totalEarned).toLocaleString('ru-RU')+'</b></div><button class="primary-btn" id="chooseCatSkin">Выбрать картинку котика</button><div class="coop-invite"><b>🐾 Совместная игра</b><p class="modal-sub">Приглашение пока открывает игру по ссылке. Общий питомец между разными аккаунтами ещё не подключён. ☁️ Сейв синхронизируется через Telegram CloudStorage только внутри Telegram.</p><input id="coopUsername" class="text-input" maxlength="32" placeholder="@username"><button class="primary-btn" id="sendCoopInvite">Отправить приглашение</button></div>');
     $('chooseCatSkin').onclick=chooseCatSkin;
     $('sendCoopInvite').onclick=inviteCoop;
   }
@@ -362,55 +377,73 @@
       }
     }
   }
+  function setCloudStatus(message) {
+    const el = $('cloudStatus');
+    if (el) el.textContent = message;
+  }
   function startCloudSync() {
     const cloud = tg && tg.CloudStorage;
+    cloudReady = false;
+    setCloudStatus('Проверяю облачное сохранение Telegram…');
     const finishLocalOnly = message => {
-      // Never upload local state when the cloud read failed: it could overwrite a valid remote save.
       cloudReady = false;
       gameReady = true;
+      setCloudStatus(message);
       applyOffline();
       updateLoginStreak();
       render();
       startIntro();
-      if (message && !cloudErrorShown) { cloudErrorShown = true; toast(message); }
     };
     if (!cloud || typeof cloud.getItem !== 'function' || typeof cloud.setItem !== 'function') {
-      finishLocalOnly('Telegram CloudStorage недоступен. Прогресс сохранится только на этом устройстве.');
+      finishLocalOnly('CloudStorage недоступен в этом клиенте Telegram. Версия WebApp: ' + (tg?.version || 'не определена') + '.');
       return;
     }
+    let answered = false;
+    const timeout = setTimeout(() => {
+      if (answered) return;
+      answered = true;
+      finishLocalOnly('Telegram не ответил на чтение облака за 8 секунд. Версия WebApp: ' + (tg?.version || 'не определена') + '.');
+    }, 8000);
     try {
       cloud.getItem(KEY, (err, value) => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(timeout);
         if (err) {
-          finishLocalOnly('Не удалось прочитать облачное сохранение Telegram. Не закрывай игру: синхронизация не подтверждена.');
+          finishLocalOnly('Ошибка чтения CloudStorage: ' + String(err) + '. Версия WebApp: ' + (tg?.version || 'не определена') + '.');
           return;
         }
         if (value) {
           try {
             const remote = JSON.parse(value);
             if (!remote || typeof remote !== 'object' || !Number.isFinite(Number(remote.level))) {
-              finishLocalOnly('Облачное сохранение повреждено. Не перезаписываю его автоматически.');
+              finishLocalOnly('В CloudStorage найдено некорректное сохранение. Оно не перезаписано.');
               return;
             }
             state = normalizeState(remote);
+            setCloudStatus('Облачное сохранение найдено: уровень ' + state.level + ', монет ' + state.coins.toLocaleString('ru-RU') + '.');
           } catch (e) {
-            finishLocalOnly('Не удалось разобрать облачное сохранение. Оно не будет перезаписано.');
+            finishLocalOnly('Не удалось прочитать формат облачного сохранения: ' + String(e));
             return;
           }
+        } else {
+          setCloudStatus('CloudStorage отвечает, но ключ ' + KEY + ' пустой для этого запуска.');
         }
-        // Empty value means a confirmed first launch for this Telegram account.
         cloudReady = true;
         gameReady = true;
         applyOffline();
         updateLoginStreak();
         render();
-        startIntro();
+        if (state.onboardingDone && state.ownerName) $('intro').classList.remove('open');
+        else startIntro();
         save();
       });
     } catch (e) {
-      finishLocalOnly('Ошибка доступа к Telegram CloudStorage. Облачная синхронизация не подтверждена.');
+      clearTimeout(timeout);
+      answered = true;
+      finishLocalOnly('Исключение CloudStorage: ' + String(e) + '.');
     }
-  }
-  setInterval(()=>{
+  }  setInterval(()=>{
     if (!gameReady) return;
     const earned = incomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
