@@ -28,7 +28,7 @@
   const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},decorOwned:[],decorEquipped:{},decorRoomClearedV2:true,visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'pink',lang:'ru',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catGender:'male',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
   function normalizeState(raw) {
     const s = Object.assign(fresh(), raw || {});
-    s.itemLevels = s.itemLevels || {}; s.decorOwned = Array.isArray(s.decorOwned) ? s.decorOwned : []; if (!s.decorRoomClearedV2) { s.decorEquipped = {}; s.decorRoomClearedV2 = true; } else s.decorEquipped = s.decorEquipped || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
+    s.itemLevels = s.itemLevels || {}; s.decorOwned = Array.isArray(s.decorOwned) ? s.decorOwned : []; if (!s.decorRoomClearedV3) { s.decorEquipped = {}; s.decorRoomClearedV3 = true; } else s.decorEquipped = s.decorEquipped || {}; s.owned = Array.isArray(s.owned) ? s.owned : [];
     s.coins = Math.floor(Number(s.coins) || 0); s.totalEarned = Math.floor(Number(s.totalEarned) || 0);
     s.owned.forEach(id => { if (items.some(it => it.id === id)) s.itemLevels[id] = Math.max(1, Number(s.itemLevels[id]) || 0); });
     s.rebirths = Number(s.rebirths) || 0; s.bedTier = Number(s.bedTier) || 0;
