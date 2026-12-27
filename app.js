@@ -1185,6 +1185,11 @@
         state = localState;
         await writeTelegramCloudSave(state);
       }
+      if (!resetApplied && serverResetAt !== null && serverResetAt > 0 &&
+          Number(state.globalResetAt || 0) >= serverResetAt &&
+          (!cloudSave || cloudResetAt < serverResetAt)) {
+        await writeTelegramCloudSave(state);
+      }
       cloudReady = true;
     } catch (e) {
       console.warn('Tabby Love Telegram CloudStorage unavailable:', e);
@@ -1203,7 +1208,8 @@
     if (!cloudReady) {
       toast('Не удалось подключить облако Telegram — прогресс пока хранится на этом устройстве.');
     }
-  }setInterval(()=>{
+  }
+  setInterval(()=>{
     if (!gameReady || (activeCoop && !activeCoop.isTickOwner)) return;
     const earned = incomePerSecond();
     state.coins = Math.floor(state.coins) + earned; state.totalEarned = Math.floor(state.totalEarned) + earned;
