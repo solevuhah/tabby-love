@@ -175,16 +175,14 @@
   }
   function incomePerSecond() { return Math.max(1, round((1 + state.incomeLevel * 2 + itemIncome()) * (1 + state.rebirths * 0.25) * careMultiplier())); }
   function clickReward() { return Math.max(1, 1 + state.clickLevel * 2 + itemClick()) * (1 + state.rebirths * 0.25); }
-  const NEED_RATES = { hunger: 1.55, happy: 1.05, energy: 1.1, clean: 1.2 }; // points per minute
+  const NEED_RATES = { hunger: 15, happy: 15, energy: 15, clean: 15 }; // процентных пунктов в минуту
   function decayNeeds(elapsedMs, whileAway = false) {
     const minutes = Math.max(0, elapsedMs) / 60000;
-    state.hunger = clamp(state.hunger - minutes * (state.itemLevels.auto ? 1.5 : NEED_RATES.hunger));
-    state.happy = clamp(state.happy - minutes * NEED_RATES.happy);
-    // Пока игрок вне игры, котик отдыхает и постепенно восстанавливает энергию.
-    state.energy = whileAway
-      ? clamp(state.energy + minutes * 0.15)
-      : clamp(state.energy - minutes * NEED_RATES.energy);
-    state.clean = clamp(state.clean - minutes * NEED_RATES.clean);
+    const rate = whileAway ? 30 : 15;
+    state.hunger = clamp(state.hunger - minutes * rate);
+    state.happy = clamp(state.happy - minutes * rate);
+    state.energy = clamp(state.energy - minutes * rate);
+    state.clean = clamp(state.clean - minutes * rate);
   }
   function applyOffline() {
     state.offlineEarned = 0;
@@ -279,12 +277,10 @@
       if (state.energy >= 95) return toast('Котик совсем не хочет спать — энергии и так много!');
       state.energy=clamp(state.energy+18); state.hunger=clamp(state.hunger-5); img='sleep'; msg='Сладких снов… zZ';
     } else if (a==='click') {
-      if (state.hunger < 20) return toast('Котик проголодался. Сначала покорми его!');
-      if (state.clean < 20) return toast('Котик испачкался. Сначала помой его!');
-      if (state.energy < 6) return toast('Котик устал! Сначала помоги ему отдохнуть');
       const earned = round(clickReward()); state.coins += earned; state.totalEarned += earned; state.totalClicks++;
-      state.energy=clamp(state.energy-5); state.hunger=clamp(state.hunger-3); state.clean=clamp(state.clean-1);
-      gainXP(2 + state.clickLevel); img='excited'; msg=(state.ownerGender === 'male' ? 'Ты заработал +' : 'Ты заработала +') + earned + ' монеток!';
+      gainXP(2 + state.clickLevel); img='excited';
+      const clickLines = ['Мур-мур! Спасибо за внимание ♡','Мяу! Ещё монетку?','Мррр… как приятно!','Мяу-мяу! Ты супер!','Пур-пур-пур! ♡','Ой, щекотно!','Давай ещё немного поиграем!'];
+      msg = clickLines[Math.floor(Math.random() * clickLines.length)];
     }
     save(); render(); setCat(img,msg); delete document.body.dataset.action;
   }
