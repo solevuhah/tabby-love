@@ -6,24 +6,24 @@
   const cat = n => 'assets/cats/tabby_gray_cat_nyasticks/png/file_' + n + '.png';
   const images = {normal:cat('160931037'),sleep:cat('160931041'),love:cat('160931045'),tea:cat('160931046'),sad:cat('160931047'),surprise:cat('160931054'),cake:cat('160931055'),happy:cat('160931066'),cry:cat('160931068'),play:cat('160931060'),angry:cat('160931039'),paw:cat('160931040'),lick:cat('160931058'),excited:cat('160931043')};
   const items = [
-    {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:80,income:1,click:1},
-    {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:180,income:2,click:2},
-    {id:'scratch',name:'Когтеточка',emoji:'🪵',desc:'Котик тренируется и зарабатывает',price:420,income:4,click:3},
-    {id:'fountain',name:'Фонтанчик',emoji:'⛲',desc:'Поддерживает силы котика',price:900,income:7,click:4},
-    {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:1800,income:12,click:6},
-    {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:4200,income:24,click:10},
-    {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:9000,income:40,click:15},
-    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:22000,income:75,click:24},
-    {id:'bow',name:'Розовый бантик',emoji:'🎀',desc:'Старый аксессуар — теперь тоже даёт бонус',price:120,income:3,click:2},
-    {id:'crown',name:'Корона',emoji:'👑',desc:'Старый аксессуар — теперь тоже даёт бонус',price:200,income:5,click:4},
-    {id:'bed',name:'Облачная лежанка',emoji:'☁️',desc:'Старая лежанка — теперь тоже даёт бонус',price:160,income:4,click:1}
+    {id:'ball',name:'Клубочек',emoji:'🧶',desc:'Помогает котику зарабатывать',price:180,income:1,click:1},
+    {id:'mouse',name:'Игрушечная мышка',emoji:'🐭',desc:'Тренирует ловкость и приносит монетки',price:450,income:2,click:2},
+    {id:'scratch',name:'Когтеточка',emoji:'🪵',desc:'Котик тренируется и зарабатывает',price:1100,income:4,click:3},
+    {id:'fountain',name:'Фонтанчик',emoji:'⛲',desc:'Поддерживает силы котика',price:2600,income:7,click:4},
+    {id:'cushion',name:'Мягкая подушка',emoji:'🛏️',desc:'Помогает восстанавливать энергию',price:6000,income:12,click:6},
+    {id:'tower',name:'Игровой комплекс',emoji:'🏰',desc:'Большой бонус к заработку',price:15000,income:24,click:10},
+    {id:'auto',name:'Автокормушка',emoji:'🍽️',desc:'Котик медленнее голодает',price:38000,income:40,click:15},
+    {id:'garden',name:'Кошачий сад',emoji:'🌳',desc:'Уютное место для больших доходов',price:95000,income:75,click:24},
+    {id:'bow',name:'Розовый бантик',emoji:'🎀',desc:'Старый аксессуар — теперь тоже даёт бонус',price:320,income:3,click:2},
+    {id:'crown',name:'Корона',emoji:'👑',desc:'Старый аксессуар — теперь тоже даёт бонус',price:650,income:5,click:4},
+    {id:'bed',name:'Облачная лежанка',emoji:'☁️',desc:'Старая лежанка — теперь тоже даёт бонус',price:500,income:4,click:1}
   ];
   const beds = [
-    {name:'Облачная лежанка',emoji:'☁️',price:1200,level:10},
-    {name:'Королевская лежанка',emoji:'👑',price:18000,level:20},
-    {name:'Кристальная лежанка',emoji:'💎',price:150000,level:35},
-    {name:'Космическая лежанка',emoji:'🌙',price:1400000,level:50},
-    {name:'Легендарная лежанка',emoji:'✨',price:12000000,level:70}
+    {name:'Облачная лежанка',emoji:'☁️',price:3000,level:10},
+    {name:'Королевская лежанка',emoji:'👑',price:50000,level:20},
+    {name:'Кристальная лежанка',emoji:'💎',price:450000,level:35},
+    {name:'Космическая лежанка',emoji:'🌙',price:4500000,level:50},
+    {name:'Легендарная лежанка',emoji:'✨',price:40000000,level:70}
   ];
   const fresh = () => ({name:'Пончик',coins:120,level:1,xp:0,hunger:85,happy:90,energy:80,clean:95,last:Date.now(),inventory:[],owned:[],itemLevels:{},visits:0,careDay:'',careDone:false,rebirths:0,bedTier:0,incomeLevel:0,clickLevel:0,totalEarned:0,totalClicks:0,theme:'dark',onboardingDone:false,needsAt:Date.now(),ownerName:'',ownerGender:'female',catSkin:'normal',loginStreak:0,streakBest:0,streakDate:''});
   function normalizeState(raw) {
@@ -304,7 +304,7 @@
   function shop() {
     const itemCard = it => {
       const lv = state.itemLevels[it.id] || 0;
-      const cost = Math.floor(it.price * Math.pow(1.88, lv));
+      const cost = Math.floor(it.price * Math.pow(2.15, lv));
       const mark = String(items.indexOf(it) + 1).padStart(2, '0');
       return '<article class="upgrade-card">' +
         '<div class="upgrade-card-top"><span class="upgrade-mark">' + mark + '</span><span class="upgrade-level">УР. ' + lv + '</span></div>' +
@@ -312,8 +312,8 @@
         '<div class="upgrade-bonus"><span>+' + it.income + ' 🪙/сек</span><span>+' + it.click + ' за клик</span></div>' +
         '<button class="upgrade-buy" data-upgrade="' + it.id + '"' + (state.coins < cost ? ' disabled' : '') + '>Улучшить · ' + cost.toLocaleString('ru-RU') + ' 🪙</button></article>';
     };
-    const incomeCost = Math.floor(100 * Math.pow(2, state.incomeLevel));
-    const clickCost = Math.floor(75 * Math.pow(1.95, state.clickLevel));
+    const incomeCost = Math.floor(100 * Math.pow(2.35, state.incomeLevel));
+    const clickCost = Math.floor(75 * Math.pow(2.25, state.clickLevel));
     let html = '<h3>Мастерская улучшений</h3>' +
       '<p class="modal-sub">Прокачивай предметы по уровням. Стоимость каждого следующего уровня растёт, а уже купленные бонусы остаются навсегда — даже после перерождения.</p>' +
       '<div class="upgrade-wallet"><span>ТВОЙ БАЛАНС</span><b>🪙 ' + round(state.coins).toLocaleString('ru-RU') + '</b></div>' +
@@ -333,18 +333,18 @@
   }
   function upgradeItem(id) {
     const it=items.find(x=>x.id===id); if(!it)return;
-    const lv=state.itemLevels[id]||0, cost=Math.floor(it.price*Math.pow(1.88,lv));
+    const lv=state.itemLevels[id]||0, cost=Math.floor(it.price*Math.pow(2.15,lv));
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.itemLevels[id]=lv+1; if(!state.owned.includes(id))state.owned.push(id);
     save(); render(); shop(); toast(it.name+' улучшен до уровня '+(lv+1)+'!');
   }
   function upgradeIncome() {
-    const cost=Math.floor(100*Math.pow(2,state.incomeLevel));
+    const cost=Math.floor(100*Math.pow(2.35,state.incomeLevel));
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.incomeLevel++; save(); render(); shop(); toast('Пассивный доход увеличен!');
   }
   function upgradeClick() {
-    const cost=Math.floor(75*Math.pow(1.95,state.clickLevel));
+    const cost=Math.floor(75*Math.pow(2.25,state.clickLevel));
     if(state.coins<cost)return toast('Пока не хватает монеток 🪙');
     state.coins-=cost; state.clickLevel++; save(); render(); shop(); toast('Сила клика увеличена!');
   }
