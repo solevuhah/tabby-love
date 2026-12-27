@@ -78,7 +78,7 @@ async function handleWebhook(request, env) {
     const keyboard = {
       inline_keyboard: [[{
         text: "🐾 Открыть Tabby Love",
-        web_app: { url: (env.GAME_URL || "https://solevuhah.github.io/tabby-love/") + "?v=cloudflare-sync-v2-20261227" }
+        web_app: { url: (env.GAME_URL || "https://solevuhah.github.io/tabby-love/") + "?v=cloud-save-queue-v3-20261227" }
       }]]
     };
 
