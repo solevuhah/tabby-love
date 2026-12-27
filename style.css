@@ -743,3 +743,21 @@ body[data-theme="amoled"] .scene{
  .actions button{min-height:50px!important}
 }
 @media(max-width:360px){.decor-grid{grid-template-columns:1fr}}
+
+
+/* Use the actual furniture layer instead of the old pseudo-element TV. */
+.scene:after{content:none!important;display:none!important}
+.decor-tv{right:7%!important;bottom:24%!important;z-index:3!important}
+.decor-tv:before{z-index:-1}
+.decor-tv:after{z-index:-1}
+@media(max-height:850px){
+  .app-shell main{min-height:0;overflow:hidden}
+  .app-shell{overflow:hidden!important}
+  .room-card{flex-shrink:0}
+  .scene:after{display:none!important}
+  .actions button{min-height:56px!important;padding:8px 3px!important;font-size:10px!important}
+}
+@media(max-height:680px){
+  .scene{height:clamp(122px,21vh,150px)!important}
+  .actions button{min-height:49px!important;padding:6px 2px!important;font-size:9px!important}
+}
