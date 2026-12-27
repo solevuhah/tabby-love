@@ -368,13 +368,25 @@
     });
   }
   function roomCustomize(){
-    openModal('<h3>🏡 Комната</h3><p class="modal-sub">Выбирай мебель и украшения, а затем расставляй их в комнате.</p>'+decorShopMarkup()+
-      '<button class="primary-btn" id="startRoomEdit" style="width:100%;margin-top:12px">✥ Редактировать расположение</button>');
+    roomEditing=false;dragObject=null;dragStart=null;editor.hidden=true;scene.classList.remove('room-editing');
+    scene.querySelectorAll('.edit-selected').forEach(n=>n.classList.remove('edit-selected'));selectedKey=null;
+    openModal('<h3>🏡 Комната</h3><p class="modal-sub">Выбирай мебель и украшения, затем нажми «Редактировать расположение», чтобы двигать предметы.</p>'+decorShopMarkup()+
+      '<button class="primary-btn" id="startRoomEdit" style="width:100%;margin-top:12px">✥ Редактировать расположение</button>'+
+      '<button class="upgrade-buy" id="askRoomRestore" style="width:100%;margin-top:9px">↩ Восстановить комнату по умолчанию</button>');
     bindDecorShop();
     $('startRoomEdit').onclick=()=>{
       $('modal').classList.remove('open');
       roomEditing=true;editor.hidden=false;scene.classList.add('room-editing');
       $('editorSelected').textContent='Нажми на предмет';
+    };
+    $('askRoomRestore').onclick=()=>{
+      openModal('<h3>↩ Восстановить комнату?</h3><p class="modal-sub">Вернуть стандартные обои, диван и телевизор, убрать установленный декор и сбросить все перемещения и размеры? Купленные предметы и игровой прогресс сохранятся.</p><div class="quick-row"><button class="upgrade-buy" id="cancelRoomRestore">Нет</button><button class="primary-btn" id="confirmRoomRestore">Да, восстановить</button></div>');
+      $('cancelRoomRestore').onclick=roomCustomize;
+      $('confirmRoomRestore').onclick=()=>{
+        state.decorEquipped={wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'};
+        state.decorLayout={};state.petScale=1;
+        save();render();roomCustomize();toast('Комната восстановлена по умолчанию');
+      };
     };
   }
   function shop() {
@@ -560,11 +572,15 @@
   $('editRoomBtn').onclick=()=>roomCustomize();
   $('finishRoomEdit').onclick=finishRoomEdit;
   $('roomStock').onclick=()=>{
-    state.decorEquipped={wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'};
-    state.decorLayout={};state.petScale=1;
-    save();render();$('editorSelected').textContent='Нажми на предмет';
-    $('editorSize').value=100;
-    toast('Комната возвращена к виду по умолчанию');
+    openModal('<h3>↩ Восстановить комнату?</h3><p class="modal-sub">Вернуть стандартный вид комнаты и сбросить все перемещения и размеры? Купленные предметы и игровой прогресс сохранятся.</p><div class="quick-row"><button class="upgrade-buy" id="cancelRoomRestoreEdit">Нет</button><button class="primary-btn" id="confirmRoomRestoreEdit">Да, восстановить</button></div>');
+    $('cancelRoomRestoreEdit').onclick=()=>{$('modal').classList.remove('open');};
+    $('confirmRoomRestoreEdit').onclick=()=>{
+      state.decorEquipped={wallpaper:'wallpaper_pink',sofa:'sofa_basic',tv:'tv_basic'};
+      state.decorLayout={};state.petScale=1;
+      save();render();$('modal').classList.remove('open');
+      $('editorSelected').textContent='Нажми на предмет';$('editorSize').value=100;
+      toast('Комната восстановлена по умолчанию');
+    };
   };
   scene.addEventListener('pointerdown',e=>{if(!roomEditing)return;let el=e.target;while(el&&el.parentElement!==scene)el=el.parentElement;if(!el||el.parentElement!==scene||el.hidden)return;const key=roomObjectKey(el);if(!key)return;e.preventDefault();e.stopPropagation();selectEditObject(key,el);dragObject=el;const sr=scene.getBoundingClientRect(),r=el.getBoundingClientRect();dragStart={grabX:e.clientX-r.left,grabY:e.clientY-r.top,transformX:r.left-sr.left-el.offsetLeft,transformY:r.top-sr.top-el.offsetTop,sceneRect:sr};scene.setPointerCapture(e.pointerId);},true);
   scene.addEventListener('pointermove',e=>{if(!roomEditing||!dragObject||!dragStart)return;e.preventDefault();const px=e.clientX-dragStart.sceneRect.left-dragStart.grabX-dragStart.transformX,py=e.clientY-dragStart.sceneRect.top-dragStart.grabY-dragStart.transformY;const x=Math.max(0,Math.min(100,px/dragStart.sceneRect.width*100)),y=Math.max(0,Math.min(100,py/dragStart.sceneRect.height*100));dragObject.style.position='absolute';dragObject.style.left=x+'%';dragObject.style.top=y+'%';dragObject.style.right='auto';dragObject.style.bottom='auto';state.decorLayout[selectedKey]=state.decorLayout[selectedKey]||{};state.decorLayout[selectedKey].x=x;state.decorLayout[selectedKey].y=y;},true);
